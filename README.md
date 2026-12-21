@@ -1,8 +1,10 @@
 # GAMMA Squad3
 
-**MT для игроков · протокол 162** · [Скачать Squad3-MT-2.0.0-beta.1.zip](https://github.com/DarkSunRise/gamma-squad3/releases/download/v2.0.0-beta.1/Squad3-MT-2.0.0-beta.1.zip) · [Установка и подключение](mt/PLAY-MT.txt) · [Что проверено](mt/RELEASE-CHECKLIST.md).
+**MT для игроков · протокол 162** · [Скачать Squad3.exe](https://github.com/DarkSunRise/gamma-squad3/releases/download/v2.0.0-beta.2/Squad3.exe) · [Установка и подключение](mt/PLAY-MT.txt) · [Что проверено](mt/RELEASE-CHECKLIST.md).
 
-Для тестовой кампании распакуйте ZIP в новую папку, например `D:\S3MT`, и запустите `Install-MT.cmd`. Нужны Windows x64, AVX, DX11, Python 3.11+ в PATH и 7-Zip. Архивы GitHub **Source code** предназначены для разработчиков. У всех участников должна быть одна версия. Начните новую игру.
+Для игры с друзьями скачайте один **Squad3.exe**, выберите новую папку, например `D:\S3MT`, и нажмите **Установить**. Нужны Windows 10/11 x64, AVX, DX11 и 170 ГиБ свободного места для установки с нуля. Лаунчер сам загрузит игру и зависимости. Windows может попросить подтверждение для библиотек Microsoft. Можно использовать готовую GAMMA 0.9.5.1 с кэшем модов.
+
+Если у вас **MT beta 1**, укажите её папку с `Install-MT.cmd` и нажмите **Обновить**. Затем запускайте `Squad3.exe` из папки игры. Он проверяет обновления при старте. У всей группы должна быть одна версия.
 
 **Протокол 153** · [Лаунчер для Windows](https://github.com/DarkSunRise/gamma-squad3/archive/refs/tags/launcher-153-bootstrap.zip) · [GitHub Releases](https://github.com/DarkSunRise/gamma-squad3/releases). Лаунчер не переводит старые установки на MT.
 

@@ -3,6 +3,7 @@ import argparse
 import os
 from pathlib import Path
 import re
+import secrets
 import shutil
 import subprocess
 import tempfile
@@ -92,7 +93,10 @@ def build(gamma, peer, link_assets):
         user = (base/'appdata/user.ltx').read_bytes()
         user = re.sub(rb'(?m)^xrr_[^\r\n]*\r?\n?',b'',user)
         user += b'\r\nxrr_host_session off\r\nxrr_host_steam off\r\nxrr_host_lan_port 27015\r\nxrr_max_players 4\r\nxrr_friendly_fire off\r\nxrr_allow_peer_save_load off\r\nxrr_rescue on\r\nxrr_rescue_medkit on\r\nxrr_party_fast_travel on\r\n'
-        user += b'xrr_player_name Player\r\n'
+        if os.environ.get('SQUAD_MT_ROOT') and not peer:
+            user += f'xrr_player_name Stalker_{secrets.token_hex(3)}\r\n'.encode('ascii')
+        else:
+            user += b'xrr_player_name Player\r\n'
         (out/'appdata/user.ltx').write_bytes(user)
         verify_game(out)
         out.rename(target)

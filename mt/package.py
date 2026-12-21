@@ -14,7 +14,7 @@ class DeltaInput(c.Structure):
     _fields_ = [('start', c.c_void_p), ('size', c.c_size_t), ('edit', c.c_int)]
 
 
-def package(stage, slim, source, output):
+def package(stage, slim, source, output, game):
     stage=stage.resolve()
     check(repo/'versions.json', pins['versions_sha256'])
     versions = json.loads((repo/'versions.json').read_text('utf8'))
@@ -38,10 +38,21 @@ def package(stage, slim, source, output):
                     index.setdefault(sha, [label,member.filename,mode])
     files = {path:[sha,*index[sha]] for path,sha in expected.items() if path != EXE}
     files[EXE] = [expected[EXE],'slim',EXE,'delta']
+    # Only update stage files that actually win the GAMMA overlay order.
+    managed = {}
+    for path, sha in expected.items():
+        relative = path.split('/', 1)[1] if path.startswith(('gamma/', 'Anomaly/')) else path
+        if (game/relative).is_file() and digest(game/relative) == sha:
+            managed[relative] = path
+        elif not path.startswith('Anomaly/gamedata/'):
+            raise ValueError(f'Tested game differs from stage: {relative}')
+    if len(managed) != 448:
+        raise ValueError('Review MT update paths against a clean prepared Game')
     include = ['Install-MT.cmd','Squad.ps1','versions.json','changes/X-Ray-License.txt',
                'lists/modlist.txt','lists/modpack_maker_list.txt','profile/modlist.txt',
                'mt/Install-MT.ps1','mt/Stage-MT.ps1','mt/Prepare.ps1','mt/Play-MT.cmd',
-               'mt/verify.py','mt/prepare.py','mt/stage.py','mt/lock.json','mt/PLAY-MT.txt']
+               'mt/verify.py','mt/prepare.py','mt/stage.py','mt/lock.json','mt/PLAY-MT.txt',
+               'mt/Base.ps1','mt/Dependencies.ps1','mt/update.py']
     include += [entry['patch'] for entry in versions['overrides'] if not entry['target'].startswith('gamedata/shaders/')]
     include += [p.relative_to(repo).as_posix() for p in (tools/'coop').rglob('*')
                 if p.is_file() and p.suffix in ('.script','.xml')]
@@ -61,8 +72,9 @@ def package(stage, slim, source, output):
             if not create(1,0,0,str(original),str(target),None,None,DeltaInput(),None,0,str(patch)):
                 raise c.WinError(c.get_last_error())
             patches.append(patch)
-        manifest = dict(commit=pins['xrRazom'],source=digest(source),original=hashlib.sha256(before).hexdigest(),
-                        deltas=[digest(p) for p in patches],files=files)
+        tree = hashlib.sha256(json.dumps(expected,sort_keys=True).encode()).hexdigest()
+        manifest = dict(commit=pins['xrRazom'],source=digest(source),tree=tree,original=hashlib.sha256(before).hexdigest(),
+                        deltas=[digest(p) for p in patches],files=files,managed=managed)
         with ZipFile(output,'x',ZIP_DEFLATED,compresslevel=7) as package_zip:
             for name in sorted(include):
                 package_zip.write(repo/name,'PLAY-MT.txt' if name=='mt/PLAY-MT.txt' else name)
@@ -74,6 +86,6 @@ def package(stage, slim, source, output):
 
 if __name__=='__main__':
     ap=argparse.ArgumentParser()
-    for key in ('stage','slim','source','output'):
+    for key in ('stage','slim','source','output','game'):
         ap.add_argument(key,type=Path)
     package(**vars(ap.parse_args()))

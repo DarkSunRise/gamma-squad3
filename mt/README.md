@@ -2,18 +2,21 @@
 
 Development happens on `main` for Windows x64, Anomaly 1.5.3 and GAMMA 0.9.5.1. Use the same build and mod set on the host and all peers. Keep the stable protocol 153 campaign separate. The root launcher follows published v1 releases. Start this build with `build\mt\Play-MT.cmd`. See [release policy](../RELEASING.md).
 
-## Player ZIP
+## Player launcher
 
-Players can use the [beta release](https://github.com/DarkSunRise/gamma-squad3/releases/tag/v2.0.0-beta.1) and [setup instructions](PLAY-MT.txt) without a compiler or Steamworks SDK. For the tested sources, check out `v2.0.0-beta.1` before following the build steps below.
+Players need [Squad3.exe](https://github.com/DarkSunRise/gamma-squad3/releases/download/v2.0.0-beta.2/Squad3.exe). See [setup instructions](PLAY-MT.txt). For the tested sources, check out `v2.0.0-beta.2`. The launcher uses Windows PowerShell 5.1, the Windows .NET Framework and curl. [Dependencies.ps1](Dependencies.ps1) keeps Python and 7zr private to the installation. Microsoft runtime installers require valid publisher signatures and can prompt for UAC.
 
 Maintainers can package a tested DX11-AVX stage from the repository root on Windows. Use the original [Slim](https://github.com/Riabkov/xray-monolith-xrRazom/releases/download/v1.5/xrRazom-1.5-Slim.zip) and [pinned source ZIP](https://codeload.github.com/Riabkov/xray-monolith-xrRazom/zip/626d741b8158306c595da129830ec9a41f2f2cfa).
 
 ```powershell
-python -B mt/package.py build/mt/engine/_build/_stage xrRazom-1.5-Slim.zip xrRazom.zip build/Squad3-MT-2.0.0-beta.1.zip
-Get-FileHash build/Squad3-MT-2.0.0-beta.1.zip -Algorithm SHA256
+python -B mt/package.py build/mt/engine/_build/_stage xrRazom-1.5-Slim.zip xrRazom.zip build/player.zip build/mt/Game
+powershell -NoProfile -ExecutionPolicy Bypass -File mt/launcher/Build.ps1 -Payload build/player.zip -Output build/Squad3.exe
+powershell -NoProfile -ExecutionPolicy Bypass -File tests/Test-MtLauncher.ps1 -Launcher build/Squad3.exe
 ```
 
-The package contains a runtime manifest and two MSDelta patches for the executable. Installers verify both downloads and all 465 restored files. Test the extracted ZIP in a fresh folder with `Install-MT.cmd -GammaRoot D:\GAMMA -NoLaunch` and `python mt/prepare.py verify`. Keep the QA profiles, SDK and base assets outside the archive. Rebuilds can differ in timestamps and hashes.
+The internal ZIP contains an allowlisted file set, runtime manifest and two MSDelta patches. Publish only the EXE and checksum. Installers verify both engine downloads and all 465 restored files. Packaging compares the staged files with a clean prepared Game to identify the 448 files that take priority over GAMMA. The installer preserves GAMMA's graphics archive cache for the optional grass shaders. To test the same backend without a GUI, use `Start-Process .\build\Squad3.exe -ArgumentList '--install D:\S3Test --gamma D:\GAMMA' -Wait -PassThru`. Omit `--gamma D:\GAMMA` to download the whole base. Use a new folder. Logs are in `.s3\setup.log`.
+
+The launcher polls published GitHub releases matching `v2.X.Y` or `v2.X.Y-beta.N`. It checks the fixed asset URL, size and API SHA-256 before handing off to the downloaded EXE. Compatible releases download one launcher and reuse validated local archives. [update.py](update.py) replaces changed managed files, backing up old versions under `build\mt\backups`. It leaves appdata, peer saves, MCM settings and shared resource links intact. A failed verification after replacement restores the files from the transaction. Updates assume the same GAMMA profile and overlay hashes. Changes to base dependencies, removed files or protocol require an explicit migration or a separate release channel. Keep incompatible builds outside v2. Rebuilds can differ in timestamps and hashes.
 
 ## Reproduce the build
 
@@ -38,7 +41,7 @@ Choose **one** source. With an existing matching GAMMA installation, specify the
 powershell -NoProfile -ExecutionPolicy Bypass -File .\mt\Prepare.ps1 -GammaRoot D:\Squad3
 ```
 
-For a new base, the following command invokes the pinned GAMMA CLI, checks Microsoft runtimes, installs missing runtimes and downloads the mod data into `build\mt\Base`. Allow at least 105 GiB for the base plus space for the compiler, sources and build. Downloads depend on the availability of the authors' mirrors.
+For a new base, the following command invokes the pinned GAMMA CLI, checks Microsoft runtimes, installs missing runtimes and downloads the mod data into `build\mt\Base`. Allow 170 GiB for installation plus space for the compiler, sources and build. Downloads depend on the availability of the authors' mirrors.
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\mt\Prepare.ps1 -InstallBase

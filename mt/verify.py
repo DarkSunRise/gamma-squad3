@@ -9,8 +9,8 @@ import tempfile
 
 tools = Path(__file__).resolve().parent
 repo = tools.parent
-work = repo/'build/mt'
-engine = work/'engine'
+work = Path(os.environ.get('SQUAD_MT_ROOT', repo))/'build/mt'
+engine = Path(os.environ.get('SQUAD_MT_ENGINE', work/'engine'))
 pins = json.loads((tools/'lock.json').read_text('utf8'))
 
 def digest(path):

@@ -5,19 +5,22 @@ $repo=Split-Path $PSScriptRoot
 . "$repo\Squad.ps1"
 $pin=Get-Content "$PSScriptRoot\lock.json" -Raw | ConvertFrom-Json
 $work="$repo\build\mt"
+if ($env:SQUAD_MT_ROOT) {$work="$env:SQUAD_MT_ROOT\build\mt"}
+$engine=if ($env:SQUAD_MT_ENGINE) {$env:SQUAD_MT_ENGINE} else {"$work\engine"}
 Assert-Digest "$repo\versions.json" $pin.versions_sha256
 Assert-Digest "$repo\profile\modlist.txt" $pin.profile
 if (Test-Path "$work\Game") { throw 'Game already exists. Keep saves and build in a separate checkout.' }
-if (!(Test-Path "$work\engine\_build\_stage\Anomaly\bin\AnomalyDX11AVX.exe")) { throw 'Run mt\Build.ps1 first' }
+if (!(Test-Path "$engine\_build\_stage\Anomaly\bin\AnomalyDX11AVX.exe")) { throw 'Run mt\Build.ps1 first' }
 if ($InstallBase) {
     if ($GammaRoot) { throw 'Use -InstallBase or -GammaRoot.' }
     $GammaRoot="$work\Base"
-    [void][IO.Directory]::CreateDirectory("$GammaRoot\.squad3")
-    if (!(Test-Path "$GammaRoot\.squad3\base.ok")) {
-        Install-Runtimes "$GammaRoot\.squad3"
-        Initialize-Gamma $GammaRoot
-        Install-Gamma $GammaRoot
+    . "$PSScriptRoot\Base.ps1"
+    if (!$env:SQUAD_MT_ROOT) {
+        . "$PSScriptRoot\Dependencies.ps1"
+        [void][IO.Directory]::CreateDirectory("$work\tools")
+        Install-MtRuntimes "$work\tools"
     }
+    Install-MtBase $GammaRoot
 }
 if (!$GammaRoot) { $GammaRoot="$work\Base" }
 $GammaRoot=(Resolve-Path -LiteralPath $GammaRoot).Path

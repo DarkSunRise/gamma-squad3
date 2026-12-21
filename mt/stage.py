@@ -6,7 +6,7 @@ import sys
 import tempfile
 from zipfile import ZipFile
 
-from verify import tools, work, check, pins
+from verify import tools, engine, check, pins
 
 EXE = 'Anomaly/bin/AnomalyDX11AVX.exe'
 
@@ -23,7 +23,7 @@ def restore(slim, source):
     info = json.loads((tools/'runtime.json').read_text('utf8'))
     if info['commit'] != pins['xrRazom']:
         raise ValueError('Unsupported commit')
-    target = work/'engine/_build/_stage'
+    target = engine/'_build/_stage'
     files = info['files']
     def verify(folder):
         actual = {f.relative_to(folder).as_posix() for f in folder.rglob('*') if f.is_file()}

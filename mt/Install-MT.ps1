@@ -1,55 +1,52 @@
-﻿param([string]$GammaRoot,[switch]$InstallBase,[switch]$NoLaunch)
+﻿param([string]$GammaRoot,[switch]$InstallBase,[switch]$NoLaunch,[string]$Destination)
 $ErrorActionPreference='Stop'
+[Console]::OutputEncoding=[Text.UTF8Encoding]::new($false)
 $repo=Split-Path $PSScriptRoot
-$work="$repo\build\mt"
+if (!$Destination) {$Destination=$repo}
+$Destination=[IO.Path]::GetFullPath($Destination).TrimEnd('\')
+$work="$Destination\build\mt"
 $play="$work\Play-MT.cmd"
 $exe="$work\Game\bin\AnomalyDX11AVX.exe"
-
 try {
-    Write-Host 'GAMMA Squad3 MT  |  Протокол 162'
-    if ($repo.Length -gt 48 -or $repo -notmatch '^[A-Za-z]:\\[A-Za-z0-9_\\.-]+$') {
-        throw 'Распакуйте архив в короткую папку без пробелов и кириллицы, например D:\S3MT.'
+    if ($Destination.Length -gt 48 -or $Destination -notmatch '^[A-Za-z]:\\[A-Za-z0-9_\\.-]+$') {
+        throw 'Нужна короткая папка без пробелов и кириллицы, например D:\S3MT.'
     }
-    if (!(Test-Path -LiteralPath "$work\Game")) {
-        if ($GammaRoot -and $InstallBase) {throw 'Выберите один источник GAMMA.'}
-        if (!$GammaRoot -and !$InstallBase) {
-            if ($NoLaunch) {throw 'Укажите -GammaRoot с путём к GAMMA или -InstallBase для загрузки.'}
-            Write-Host '1. Использовать установленную GAMMA 0.9.5.1 с кэшем модов.'
-            Write-Host '2. Скачать GAMMA с нуля в эту папку или продолжить загрузку (около 155 ГиБ).'
-            switch (Read-Host 'Выберите 1 или 2, Enter для выхода') {
-                '1' { $GammaRoot=(Read-Host 'Папка с Anomaly и MO2').Trim().Trim('"') }
-                '2' { $InstallBase=$true }
-                default { return }
-            }
+    . "$repo\Squad.ps1"
+    . "$PSScriptRoot\Dependencies.ps1"
+    if (![Environment]::Is64BitProcess -or ![SquadDelta]::IsProcessorFeaturePresent(39)) {
+        throw 'Нужны Windows x64 и процессор с поддержкой AVX.'
+    }
+    if (!(Get-Command curl.exe -ErrorAction SilentlyContinue)) {throw 'Нужен встроенный curl.exe из Windows 10 или 11.'}
+    $update=Test-Path -LiteralPath "$work\Game"
+    if (!$update -and !$GammaRoot -and !$InstallBase) {
+        throw 'Откройте Squad3.exe и выберите папку установки.'
+    }
+    if ($update) {
+        if (!(Test-Path -LiteralPath $exe) -or !(Test-Path -LiteralPath "$work\Game\gamedata\scripts\zcc_casual_coop.script") -or !(Test-Path -LiteralPath $play)) {
+            throw 'В выбранной папке нет полной установки Squad3 MT.'
         }
-        . "$repo\Squad.ps1"
-        if (![Environment]::Is64BitProcess -or ![SquadDelta]::IsProcessorFeaturePresent(39)) {
-            throw 'Нужны Windows x64 и процессор с поддержкой AVX.'
+        if (Get-Process AnomalyDX11AVX -ErrorAction SilentlyContinue | Where-Object Path -eq $exe) {
+            throw 'Закройте игру перед обновлением.'
         }
-        if (!(Get-Command curl.exe -ErrorAction SilentlyContinue)) {throw 'Нужен curl.exe из Windows 10 или 11.'}
-        if (!(Get-Command python.exe -ErrorAction SilentlyContinue)) {throw 'Установите Python 3.11 или новее с опцией Add Python to PATH.'}
-        & python.exe -c 'import sys; sys.exit(sys.version_info < (3,11))'
-        if ($LASTEXITCODE) {throw 'Установите Python 3.11 или новее и проверьте PATH.'}
-        if (!(Get-Command 7z.exe -ErrorAction SilentlyContinue)) { $env:Path+=";$env:ProgramFiles\7-Zip" }
-        if (!(Get-Command 7z.exe -ErrorAction SilentlyContinue)) {throw 'Установите 7-Zip с сайта 7-zip.org.'}
-
-        $drive=[IO.DriveInfo]::new([IO.Path]::GetPathRoot($repo))
-        $links=$drive.DriveFormat -in 'NTFS','ReFS'
+    }
+    $drive=[IO.DriveInfo]::new([IO.Path]::GetPathRoot($Destination))
+    $links=$drive.DriveFormat -in 'NTFS','ReFS'
+    $need=1GB
+    $options=@{}
+    if (!$update) {
         $need=8GB
-        $options=@{}
-        if ($InstallBase) {
-            if (!$links) {throw 'Для загрузки GAMMA распакуйте архив на диск NTFS или ReFS с поддержкой жёстких ссылок.'}
+        if (!$GammaRoot) {
+            if (!$links) {throw 'Для установки выберите диск NTFS или ReFS.'}
             if (!(Test-Path -LiteralPath "$work\Base\.squad3\base.ok")) {
-                $need=155GB
+                $need=170GB
                 if (Test-Path -LiteralPath "$work\Base") {
                     $used=(Get-ChildItem -LiteralPath "$work\Base" -File -Recurse -Force | Measure-Object Length -Sum).Sum
-                    $need=[math]::Max(8GB,155GB-[long]$used)
+                    $need=[math]::Max(8GB,170GB-[long]$used)
                 }
             }
             $options.InstallBase=$true
         } else {
-            if (!$GammaRoot -or !(Test-Path -LiteralPath "$GammaRoot\MO2\mods") -or
-                !(Test-Path -LiteralPath "$GammaRoot\Anomaly\db\files.db0")) {
+            if ($InstallBase -or !(Test-Path -LiteralPath "$GammaRoot\MO2\mods") -or !(Test-Path -LiteralPath "$GammaRoot\Anomaly\db\files.db0")) {
                 throw 'Укажите папку установленной GAMMA, где лежат Anomaly и MO2.'
             }
             $GammaRoot=(Resolve-Path -LiteralPath $GammaRoot).Path
@@ -61,23 +58,48 @@ try {
                 Write-Host 'Крупные ресурсы будут общими с GAMMA. Не редактируйте их вручную.'
             }
         }
-        if ($drive.AvailableFreeSpace -lt $need) {
-            throw "На диске $($drive.Name) нужно ещё $([math]::Ceiling(($need-$drive.AvailableFreeSpace)/1GB)) ГиБ свободного места."
+    }
+    if ($drive.AvailableFreeSpace -lt $need) {
+        throw "На диске $($drive.Name) нужно ещё $([math]::Ceiling(($need-$drive.AvailableFreeSpace)/1GB)) ГиБ свободного места."
+    }
+    $env:SQUAD_MT_ROOT=$Destination
+    $env:SQUAD_MT_GAMMA=$GammaRoot
+    $env:SQUAD_MT_ENGINE="$work\engine"
+    $manifest=Get-Content -Raw -Encoding UTF8 -LiteralPath "$PSScriptRoot\runtime.json" | ConvertFrom-Json
+    if (Test-Path -LiteralPath "$work\engine\_build\_stage") {
+        $previous=Get-Content -LiteralPath "$work\engine\tree.sha256" -ErrorAction SilentlyContinue
+        if (!$previous -and (Test-Path -LiteralPath "$Destination\mt\runtime.json")) {
+            # The first ZIP stored the per-file hashes, without a tree ID.
+            $legacy=Get-Content -LiteralPath "$Destination\mt\runtime.json" -Raw -Encoding UTF8 | ConvertFrom-Json
+            $same=@($legacy.files.PSObject.Properties).Count -eq @($manifest.files.PSObject.Properties).Count
+            foreach ($entry in $manifest.files.PSObject.Properties) {
+                if (!$legacy.files.($entry.Name) -or $entry.Value[0] -ne $legacy.files.($entry.Name)[0]) {$same=$false; break}
+            }
+            if ($same) {$previous=$manifest.tree}
         }
-        $env:SQUAD_MT_GAMMA=$GammaRoot
-        Write-Host 'Подготовка движка и файлов MT...'
-        & "$PSScriptRoot\Stage-MT.ps1"
-        if (!$?) {throw 'Не удалось подготовить движок MT.'}
-        Write-Host 'Подготовка отдельной игры...'
+        if ($previous -ne $manifest.tree) { $env:SQUAD_MT_ENGINE="$work\engine-$($manifest.tree.Substring(0,12))" }
+    }
+    Write-Host 'Проверяем компоненты Windows и локальные инструменты…'
+    [void][IO.Directory]::CreateDirectory("$work\tools")
+    Install-MtRuntimes "$work\tools"
+    Initialize-Tools "$work\tools"
+    Write-Host 'Проверяем движок xrRazom и файлы MT…'
+    & "$PSScriptRoot\Stage-MT.ps1"
+    if (!$?) {throw 'Не удалось подготовить движок MT.'}
+    Set-Content -LiteralPath "$env:SQUAD_MT_ENGINE\tree.sha256" -Encoding ASCII -Value $manifest.tree
+    if ($update) {
+        Write-Host 'Проверяем файлы установленной игры…'
+        & python.exe "$PSScriptRoot\update.py"
+        if ($LASTEXITCODE) {throw 'Обновление не завершено. Проверьте журнал и повторите попытку.'}
+    } else {
+        Write-Host 'Подготавливаем отдельную игру…'
         & "$PSScriptRoot\Prepare.ps1" @options
         if (!$?) {throw 'Не удалось подготовить игру.'}
     }
-    if (!(Test-Path -LiteralPath $exe -PathType Leaf) -or !(Test-Path -LiteralPath $play -PathType Leaf)) {
-        throw 'Обнаружена неполная установка. Сохраните папку Game и распакуйте сборку в новую папку.'
-    }
-    Write-Host "Игра готова. Для запуска откройте $play"
+    if (!(Test-Path -LiteralPath $exe) -or !(Test-Path -LiteralPath $play)) {throw 'Установка не завершена.'}
+    Write-Host 'Игра готова.'
     if (!$NoLaunch) { & $play }
 } catch {
-    Write-Host "Установка остановлена. $($_.Exception.Message)" -ForegroundColor Red
+    Write-Host "Установка остановлена. $($_.Exception.Message)"
     exit 1
 }
