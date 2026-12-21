@@ -1,8 +1,14 @@
 # GAMMA Squad3
 
+**Игрокам** · [Скачать лаунчер для Windows](https://github.com/DarkSunRise/gamma-squad3/archive/refs/tags/launcher-153-bootstrap.zip) · [GitHub Releases](https://github.com/DarkSunRise/gamma-squad3/releases). Текущий лаунчер поддерживает протокол 153.
+
+**Разработчикам** · В `main` идёт разработка xrRazom develop-mt с протоколом 162. [Сборка и тесты](mt/README.md) · [Ревизии и SHA-256](mt/lock.json) · [Ветки и выпуски](RELEASING.md). Для MT используйте отдельную установку. Сетевые протоколы несовместимы.
+
+## Игра на протоколе 153
+
 Кооперативная сборка для 2–5 игроков. **GAMMA 0.9.5.1 · Anomaly 1.5.3 · xrRazom 1.5 · Casual Coop Zone Squad3**. Один игрок загружает мир, остальные подключаются к нему. Хост хранит кампанию.
 
-## [Скачать лаунчер для Windows](https://github.com/DarkSunRise/gamma-squad3/archive/refs/tags/launcher-153-bootstrap.zip)
+### Установка лаунчера
 
 Распакуйте ZIP целиком и запустите **`Squad3.cmd`**. Лаунчер работает на встроенных в Windows PowerShell и WinForms. В нём можно установить игру, проверить обновления, играть и подключить Radmin VPN.
 

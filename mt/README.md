@@ -1,0 +1,89 @@
+# Squad3 · develop-mt · protocol 162
+
+Development happens on `main` for Windows x64, Anomaly 1.5.3 and GAMMA 0.9.5.1. Use the same build and mod set on the host and all peers. Keep the stable protocol 153 campaign separate. The root launcher follows published v1 releases. Start this build with `build\mt\Play-MT.cmd`. See [release policy](../RELEASING.md).
+
+## Reproduce the build
+
+Use a short checkout path without spaces on NTFS. Install Git for Windows, Python 3.11 or newer, [7-Zip](https://www.7-zip.org/), and VS 2026 or its Build Tools with Desktop C++, MSVC v145 and Windows SDK 10.0.26100.0. The reference machine uses MSVC 14.52.37025. Obtain [Steamworks SDK 1.64 from Valve](https://partner.steamgames.com/downloads/list) and keep the original ZIP outside the repository. SDK 1.65 has a different networking interface.
+
+Run from PowerShell. For ongoing development clone the default branch. The [original tested snapshot](https://github.com/DarkSunRise/gamma-squad3/tree/mt-626d741-squad3.1) predates the move of the development plugin to `mt/coop`. To reproduce that baseline, add `--branch mt-626d741-squad3.1` to the clone command.
+
+```powershell
+git clone https://github.com/DarkSunRise/gamma-squad3.git D:\S3
+Set-Location D:\S3
+git switch -c my-mt-work
+powershell -NoProfile -ExecutionPolicy Bypass -File .\mt\Build.ps1 -Sdk D:\SDK\steamworks_sdk_164.zip
+```
+
+The script downloads the locked xrRazom commit, initializes Optick, applies [the SDK patch](steamworks164.patch), verifies xAGNA and stages DX11-AVX under `build\mt\engine\_build\_stage`. The two type fixes concern ODE's signed int8 and the Steam networking callback. Only GameNetworkingSockets.dll comes from the checked 1.5 Slim ZIP. You can pass the original archive via `-Slim D:\SDK\xrRazom-1.5-Slim.zip`. Rebuilding verifies the source against the pinned tree plus this patch using a temporary Git index. Intentional engine changes require updating that check and the patch. Give incompatible experiments a new build identifier.
+
+### Prepare GAMMA
+
+Choose **one** source. With an existing matching GAMMA installation, specify the directory containing `Anomaly`, `MO2` and either `cache` or `.squad3\cache`. Keep the two original graphics archives listed in [lock.json](lock.json). Close the game and MO2 first.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\mt\Prepare.ps1 -GammaRoot D:\Squad3
+```
+
+For a new base, the following command invokes the pinned GAMMA CLI, checks Microsoft runtimes, installs missing runtimes and downloads the mod data into `build\mt\Base`. Allow at least 105 GiB for the base plus space for the compiler, sources and build. Downloads depend on the availability of the authors' mirrors.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\mt\Prepare.ps1 -InstallBase
+```
+
+Preparation creates a new, flattened `build\mt\Game`. The enabled order comes from [profile/modlist.txt](../profile/modlist.txt), excluding the two old Squad3/xrRazom entries. The plugin and locale files come from [mt/coop](coop). Three checked deltas reconstruct the default MCM settings, technician repair and dialogue changes. The engine scripts, xAGNA and GAMMA-specific positioning fixes come from the new stage. GAMMA's normal SSS 24 files provide the menu, postprocess and six after-upscaling shaders. The grass option comes from **Atmospherics 2.69 Hotfix 1**, since the earlier [PR 166](https://github.com/Riabkov/xray-monolith-xrRazom/pull/166) files referenced a missing grass constant with this archive.
+
+The default uses NTFS hard links for heavy resources and db archives. Treat those files as read-only. Editing their contents in place changes the source installation too. Use `-CopyAssets` for independent files or different volumes. Scripts, configuration, saves and shader caches are separate. Existing games are never refreshed in place. Keep your saves and use a new checkout for another baseline.
+
+### Test without a live campaign
+
+Run these commands from the repository root. The optional second copy uses hard links unless you add `--copy`. Create it **before** enabling QA. QA temporarily installs the development runner, saves the game settings and uses separate `qa-*` save roots. Keep normal play closed during QA.
+
+```powershell
+python mt/prepare.py verify
+python mt/prepare.py peer
+python mt/prepare.py qa
+powershell -NoProfile -ExecutionPolicy Bypass -File .\mt\Test.ps1 -Role render
+powershell -NoProfile -ExecutionPolicy Bypass -File .\mt\Test.ps1 -Role field
+```
+
+For loopback, start the first command in one terminal, then the second in another about 15 seconds later. Wait for both to exit. If a timeout occurs, close the test processes before cleanup.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\mt\Test.ps1 -Role host
+powershell -NoProfile -ExecutionPolicy Bypass -File .\mt\Test.ps1 -Role peer
+```
+
+After the tests, including any failed runs, restore the normal game settings and remove the test runner.
+
+```powershell
+python mt/prepare.py clean-qa
+python mt/prepare.py verify
+```
+
+The render test checks the menu after Apply and two world frames. The field test exercises manual saving on base, in the field and on return. The network test checks the preset, technician billing, scripted death and distinct backpacks verified by the host. It uses 127.0.0.1 and port 28746. Combat AI, live internet play and larger groups need separate testing. Logs can contain local paths and Steam IDs. Keep them private.
+
+## Reference run for mt-626d741-squad3.1
+
+The DX11-AVX build used a clean xrRazom checkout and an existing GAMMA base via `-GammaRoot`. The full mirror download via `-InstallBase` was not repeated for this tag. The host passed 21 checks and the peer passed 18 on the same PC. The menu after Apply, two Cordon frames and both network screenshots each passed the 48-tile image check.
+
+The field test passed all four checks. The save callback allowed manual saving at the starting base, rejected it 124 metres away and allowed it again on return.
+
+MSBuild reported 0 errors and 827 warnings. One to investigate separately is C4789 in [jcapimin.c](https://github.com/Riabkov/xray-monolith-xrRazom/blob/626d741b8158306c595da129830ec9a41f2f2cfa/sdk/include/jpeg/jcapimin.c#L51). MSVC reports a 520-byte write for a 504-byte buffer in the JPEG encoder. These tests use PNG and do not establish whether the JPEG path is affected at runtime.
+
+## Source revisions
+
+| Component | Pinned input |
+|---|---|
+| Squad3 baseline | [2b978c7112e93847c97156ac895576fb6926e932](https://github.com/DarkSunRise/gamma-squad3/commit/2b978c7112e93847c97156ac895576fb6926e932) |
+| xrRazom | [626d741b8158306c595da129830ec9a41f2f2cfa](https://github.com/Riabkov/xray-monolith-xrRazom/commit/626d741b8158306c595da129830ec9a41f2f2cfa) |
+| Optick | [8abd28dee1a4034c973a3d32cd1777118e72df7e](https://github.com/bombomby/optick/commit/8abd28dee1a4034c973a3d32cd1777118e72df7e) |
+| xAGNA | [1e224207369ddfd5e156f42855ac506d6612c8a3](https://github.com/chemzs-stalker/xAGNA/commit/1e224207369ddfd5e156f42855ac506d6612c8a3) |
+| GAMMA | [91ad3917ee9d13ddc43e734fc85c4c895206ad21](https://github.com/Grokitach/Stalker_GAMMA/commit/91ad3917ee9d13ddc43e734fc85c4c895206ad21) |
+| GAMMA CLI 1.52.0 | [b8d08f11aeb4ad6122e0f2583265e3f880438444](https://github.com/FaithBeam/stalker-gamma-cli/commit/b8d08f11aeb4ad6122e0f2583265e3f880438444) |
+
+[versions.json](../versions.json) also pins gamma_setup, gamma_large_files_v2, teivaz_anomaly_gunslinger, the CLI archive, mod lists and deltas. [lock.json](lock.json) pins that manifest and the MT inputs. The build reproduces source versions and checks selected assets. Compiler and linker versions can produce different executable hashes. An existing GAMMA folder can also contain unrelated local edits.
+
+## AI warning on this revision
+
+The [xrRazom rule](https://github.com/Riabkov/xray-monolith-xrRazom/blob/626d741b8158306c595da129830ec9a41f2f2cfa/xrRazom/gamedata/configs/xrr_rewrites/xrr_gamma_ai.ltx#L52-L59) searches for a host-only hit check in `schemes_ai_gamma.script`. The pinned file resets `verification_npc[npc:id()]` without checking the attacker's ID. Its only other occurrence is the table declaration. The failed text substitution therefore leaves no host-only check in that callback. Separately, Useful Idiots supplies a zero-argument `scheme_cover` returning false. [xrRazom intentionally skips that stub](https://github.com/Riabkov/xray-monolith-xrRazom/blob/626d741b8158306c595da129830ec9a41f2f2cfa/xrRazom/gamedata/scripts/mod_patches/xrr_patch_ai_rework.script#L16-L21). Other AI functions can still react to players. These observations are specific to the two file hashes checked by `prepare.py verify`. Reinspect both when changing GAMMA.
