@@ -1,4 +1,10 @@
-    -- Replace the save-loading line in the dev runner for this run only.
+    -- A cold restart loads only the named QA save. Other runs start fresh.
+    if SAVE then
+        assert(SAVE=="s3_cold","unexpected QA save")
+        out("Loading QA save "..SAVE)
+        exec_console_cmd("start server("..SAVE.."/single/alife/load) client(localhost)")
+        return
+    end
     local config = axr_main.config
     local function put(k,v) config:w_value("character_creation","new_game_"..k,v) end
     put("difficulty",2)

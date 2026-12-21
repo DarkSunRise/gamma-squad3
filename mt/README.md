@@ -63,6 +63,40 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\mt\Test.ps1 -Role combat-p
 
 In the default run the guest sends a small scripted hit to each enemy through its local mirror. The host checks target IDs and GAMMA hit attribution. The guest measures actual HP loss inside GAMMA's damage handler for that exact enemy, since the handler consumes hit power. Add `-Passive` to **both** commands for a separate encounter in which the guest moves in front of a bandit without attacking. Neither mode forces a target. Sight lines, intervening NPCs and weapon choice can change results. Review both logs and the guest screenshots on failure.
 
+### Campaign checks
+
+Use the same two QA profiles. With the game closed, refresh an older test runner with `python mt/prepare.py clean-qa` and `python mt/prepare.py qa`. In two PowerShell terminals, run the host first and start the peer about 15 seconds later. Wait for both to exit before selecting another scenario.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\mt\Test.ps1 -Role host -Scenario save
+powershell -NoProfile -ExecutionPolicy Bypass -File .\mt\Test.ps1 -Role peer -Scenario save
+```
+
+Replace `save` on both lines for each subsequent pair. The `resume` pair depends on the preceding `save` pair. All other scenarios use fresh characters.
+
+| Scenario | What it exercises |
+|---|---|
+| `save` | Give each player different progress and PM wear. Write reference values outside the save and save the host world as `s3_cold`. Verify that the world and peer files are fresh. |
+| `resume` | Start new processes, reload that world and compare each player's cash, rank, reputation, level, pistol count, condition, part name and wear. Keep the two QA logs folders and LAN identities between runs. |
+| `quest` | Sidorovich's six-patch order. Pass one item to a teammate and check shared completion, consumption and one real payment per wallet. The offer and turn-in use the game's task API. |
+| `travel` | Group ChangeLevel calls from Cordon to Garbage and back. Verify money, item counts, proximity and both completion markers across Lua VM resets. |
+| `trade` | Pick up, gift and race for the same item on one PC. Check server ownership and individual counts. |
+| `rescue` | Observe a weakened guest, a hostile dog and the native rescue hold. A separate scripted hit sequence tests the death backpack. |
+
+### Five local players
+
+After closing all other game processes, prepare the five disposable `Group0` through `Group4` installations once on NTFS. These use hard links for heavy resources, separate profiles and identities, reduced graphics settings and loopback port 28747. Each process runs [gamma-smoke.lua](gamma-smoke.lua). The launcher staggers starts and checks memory before launching each instance. If a launch fails, close its remaining QA processes before retrying.
+
+```powershell
+python -B mt/group.py
+powershell -NoProfile -ExecutionPolicy Bypass -File .\mt\group.ps1 -CheckOnly
+powershell -NoProfile -ExecutionPolicy Bypass -File .\mt\group.ps1
+```
+
+The Group directories have their own test runners. Keep them out of normal play and release archives. The following cleanup only applies to Game and Peer.
+
+### Cleanup
+
 After the tests, including any failed runs, restore the normal game settings and remove the test runner.
 
 ```powershell
