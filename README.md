@@ -1,6 +1,10 @@
 # GAMMA Squad3
 
-**Игрокам** · [Скачать лаунчер для Windows](https://github.com/DarkSunRise/gamma-squad3/archive/refs/tags/launcher-153-bootstrap.zip) · [GitHub Releases](https://github.com/DarkSunRise/gamma-squad3/releases). Текущий лаунчер поддерживает протокол 153.
+**MT для игроков · протокол 162** · [Скачать Squad3-MT-2.0.0-beta.1.zip](https://github.com/DarkSunRise/gamma-squad3/releases/download/v2.0.0-beta.1/Squad3-MT-2.0.0-beta.1.zip) · [Установка и подключение](mt/PLAY-MT.txt) · [Что проверено](mt/RELEASE-CHECKLIST.md).
+
+Для тестовой кампании распакуйте ZIP в новую папку, например `D:\S3MT`, и запустите `Install-MT.cmd`. Нужны Windows x64, AVX, DX11, Python 3.11+ в PATH и 7-Zip. Архивы GitHub **Source code** предназначены для разработчиков. У всех участников должна быть одна версия. Начните новую игру.
+
+**Протокол 153** · [Лаунчер для Windows](https://github.com/DarkSunRise/gamma-squad3/archive/refs/tags/launcher-153-bootstrap.zip) · [GitHub Releases](https://github.com/DarkSunRise/gamma-squad3/releases). Лаунчер не переводит старые установки на MT.
 
 **Разработчикам** · В `main` идёт разработка xrRazom develop-mt с протоколом 162. [Сборка и тесты](mt/README.md) · [Ревизии и SHA-256](mt/lock.json) · [Ветки и выпуски](RELEASING.md). Для MT используйте отдельную установку. Сетевые протоколы несовместимы.
 

@@ -9,11 +9,10 @@
 3. Поставьте аннотированный тег `vX.Y.Z` на проверенный SHA. Отправьте ветку и тег на GitHub. Опубликуйте [GitHub Release](https://github.com/DarkSunRise/gamma-squad3/releases/new) с этим тегом. Укажите протокол, совместимость сохранений, способ установки, архив лаунчера и его SHA-256. Для тестового выпуска отметьте **Pre-release**.
 4. Проверьте фактическое скачивание игроком. Перенесите общие исправления обратно в `main`. Опубликованные теги оставляйте на месте, для следующей правки увеличивайте номер версии.
 
-Пример для будущей ветки 2.0 после проверки исходного коммита и готовности установщика MT
+Для [первой беты](https://github.com/DarkSunRise/gamma-squad3/releases/tag/v2.0.0-beta.1) используется ветка `release/2.0`. [Сборка архива для игроков](mt/README.md#player-zip) выполняется отдельно. Пример для следующего стабильного выпуска из существующей ветки
 
 ```powershell
-# Если текущий HEAD в main уже проверен
-git switch -c release/2.0 HEAD
+git switch release/2.0
 git push -u origin release/2.0
 # После тестов на финальном коммите ветки
 git tag -a v2.0.0 -m "Squad3 2.0.0"
@@ -27,6 +26,6 @@ git push origin refs/tags/v2.0.0
 Старые копии лаунчера один раз получат новый `Sync.ps1` из `main` после подтверждения пользователем. Поэтому в `main` оставьте файлы старого установщика и его данные на версии `launcher-153-bootstrap`. В частности, экспериментальные изменения плагина должны попадать в `mt/coop`. Перед отправкой в `main` выполните проверку из корня репозитория. Первая команда должна показать пустую разницу.
 
 ```powershell
-git diff --exit-code launcher-153-bootstrap -- '*.cmd' '*.ps1' ':!mt/**' ':!tests/**' PLAY-RU.txt versions.json coop patches lists profile
+git diff --exit-code launcher-153-bootstrap -- '*.cmd' '*.ps1' ':!Install-MT.cmd' ':!mt/**' ':!tests/**' PLAY-RU.txt versions.json coop patches lists profile
 powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\Test-PlayerTag.ps1
 ```

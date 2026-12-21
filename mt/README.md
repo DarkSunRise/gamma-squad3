@@ -2,6 +2,19 @@
 
 Development happens on `main` for Windows x64, Anomaly 1.5.3 and GAMMA 0.9.5.1. Use the same build and mod set on the host and all peers. Keep the stable protocol 153 campaign separate. The root launcher follows published v1 releases. Start this build with `build\mt\Play-MT.cmd`. See [release policy](../RELEASING.md).
 
+## Player ZIP
+
+Players can use the [beta release](https://github.com/DarkSunRise/gamma-squad3/releases/tag/v2.0.0-beta.1) and [setup instructions](PLAY-MT.txt) without a compiler or Steamworks SDK. For the tested sources, check out `v2.0.0-beta.1` before following the build steps below.
+
+Maintainers can package a tested DX11-AVX stage from the repository root on Windows. Use the original [Slim](https://github.com/Riabkov/xray-monolith-xrRazom/releases/download/v1.5/xrRazom-1.5-Slim.zip) and [pinned source ZIP](https://codeload.github.com/Riabkov/xray-monolith-xrRazom/zip/626d741b8158306c595da129830ec9a41f2f2cfa).
+
+```powershell
+python -B mt/package.py build/mt/engine/_build/_stage xrRazom-1.5-Slim.zip xrRazom.zip build/Squad3-MT-2.0.0-beta.1.zip
+Get-FileHash build/Squad3-MT-2.0.0-beta.1.zip -Algorithm SHA256
+```
+
+The package contains a runtime manifest and two MSDelta patches for the executable. Installers verify both downloads and all 465 restored files. Test the extracted ZIP in a fresh folder with `Install-MT.cmd -GammaRoot D:\GAMMA -NoLaunch` and `python mt/prepare.py verify`. Keep the QA profiles, SDK and base assets outside the archive. Rebuilds can differ in timestamps and hashes.
+
 ## Reproduce the build
 
 Use a short checkout path without spaces on NTFS. Install Git for Windows, Python 3.11 or newer, [7-Zip](https://www.7-zip.org/), and VS 2026 or its Build Tools with Desktop C++, MSVC v145 and Windows SDK 10.0.26100.0. The reference machine uses MSVC 14.52.37025. Obtain [Steamworks SDK 1.64 from Valve](https://partner.steamgames.com/downloads/list) and keep the original ZIP outside the repository. SDK 1.65 has a different networking interface.
