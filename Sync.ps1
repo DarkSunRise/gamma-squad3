@@ -47,6 +47,33 @@ function Get-RemoteFile($Url,$File) {
     & curl.exe -fsSL --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 120 --retry 2 -o $File $Url
     if ($LASTEXITCODE) {throw "GitHub unavailable ($LASTEXITCODE). Check your internet connection or retry later."}
 }
+function Get-PlayerTag {
+    # Protocol 153 uses v1.x.y only. Publishing a branch, tag or prerelease
+    # must never change the game selected by the launcher.
+    $file="$work\releases.json"
+    Assert-LocalPath $file
+    $best=$null
+    $tag='launcher-153-bootstrap'
+    $page=1
+    do {
+        Get-RemoteFile "https://api.github.com/repos/DarkSunRise/gamma-squad3/releases?per_page=100&page=$page" $file
+        $json=Get-Content -Raw -Encoding UTF8 -LiteralPath $file
+        if ($json -notmatch '^\s*\[') {throw 'Expected a GitHub release list'}
+        $rows=ConvertFrom-Json -InputObject $json
+        $count=0
+        foreach ($row in $rows) {
+            $count++
+            if ($row.draft -or $row.prerelease -or $row.tag_name -cnotmatch '^v1\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\z') {continue}
+            $version=[version]$row.tag_name.Substring(1)
+            if (!$best -or $version -gt $best) {
+                $best=$version
+                $tag=$row.tag_name
+            }
+        }
+        $page++
+    } while ($count -eq 100)
+    return $tag
+}
 function Get-Payload($Name) {
     $entry=$tree[$Name]
     if (!$entry -or $entry.sha -notmatch '^[a-f0-9]{40}$') {throw "Missing Git file: $Name"}
@@ -95,12 +122,13 @@ Assert-LocalPath "$work\lock"
 $guard=[IO.File]::Open("$work\lock",'OpenOrCreate','ReadWrite','None')
 try {
     $stage="$work\update-"+[guid]::NewGuid().ToString('N')
-    $ref=if ($Revision) {$Revision} else {'main'}
+    $ref=Get-PlayerTag
     Assert-LocalPath "$work\tree.json"
     Get-RemoteFile "https://api.github.com/repos/DarkSunRise/gamma-squad3/git/trees/${ref}?recursive=1" "$work\tree.json"
     $listing=Get-Content -Raw -Encoding UTF8 -LiteralPath "$work\tree.json" | ConvertFrom-Json
     if ($listing.truncated -or $listing.sha -notmatch '^[a-f0-9]{40}$') {throw 'Incomplete Git tree'}
-    if (!$Revision) {$Revision=$listing.sha}
+    if ($Revision -and $Revision -ne $listing.sha) {throw 'Release changed. Check for updates again.'}
+    $Revision=$listing.sha
     $tree=@{}
     foreach ($row in $listing.tree) {if ($row.type -eq 'blob') {$tree[$row.path]=$row}}
     $new=Get-Content -Raw -Encoding UTF8 -LiteralPath (Get-Payload 'versions.json') | ConvertFrom-Json
@@ -173,7 +201,7 @@ try {
     }
     $total=0
     foreach ($change in $changes) {$total+=$change.bytes}
-    $result=@{revision=$Revision;count=$changes.Count;bytes=$total;applied=$false
+    $result=@{revision=$Revision;tag=$ref;count=$changes.Count;bytes=$total;applied=$false
         paths=@($changes | ForEach-Object {$_.target.Substring($root.Length+1)})}
     if (!$Apply) {Write-Result $result;return}
     Test-GameClosed
