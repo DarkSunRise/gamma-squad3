@@ -1,20 +1,26 @@
-param([ValidateSet('render','host','peer','solo','field')][string]$Role='render')
+param([ValidateSet('render','host','peer','solo','field','combat-host','combat-peer')][string]$Role='render',
+      [string]$BuildRoot,[switch]$Passive)
 $ErrorActionPreference='Stop'
+if ($Passive -and $Role -notlike 'combat-*') {throw 'Use -Passive with combat-host and combat-peer.'}
 $repo=Split-Path $PSScriptRoot
 $root="$repo\build\mt"
+if ($BuildRoot) { $root=(Resolve-Path -LiteralPath $BuildRoot).Path }
 $instance="$root\Game"
 $roleName='host'
 $profile='host'
 $peers=1
 $spec="$root\logs\network-$Role.lua"
 $extra='-zcc_bags'
-if ($Role -eq 'peer') { $instance="$root\Peer"; $roleName='peer'; $profile='peer' }
+if ($Role -in 'peer','combat-peer') { $instance="$root\Peer"; $roleName='peer'; $profile='peer' }
 if ($Role -eq 'solo') { $peers=0 }
 if ($Role -eq 'render') {
     $profile='menu'
     $peers=0
     $spec="$repo\tests\render.lua"
     $extra=''
+} elseif ($Role -like 'combat-*') {
+    $spec="$PSScriptRoot\combat.lua"
+    $extra=if ($Passive) {'-s3_passive'} else {''}
 } elseif ($Role -eq 'field') {
     $peers=0
     $spec="$PSScriptRoot\field.lua"

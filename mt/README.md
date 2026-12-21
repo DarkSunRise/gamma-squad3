@@ -54,6 +54,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\mt\Test.ps1 -Role host
 powershell -NoProfile -ExecutionPolicy Bypass -File .\mt\Test.ps1 -Role peer
 ```
 
+For the [combat test](combat.lua), start another pair the same way after the previous processes have exited. Run only on a disposable character. The host clears nearby hostile squads from the test campaign and spawns one opponent at a time. Both roles must report PASS.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\mt\Test.ps1 -Role combat-host
+powershell -NoProfile -ExecutionPolicy Bypass -File .\mt\Test.ps1 -Role combat-peer
+```
+
+In the default run the guest sends a small scripted hit to each enemy through its local mirror. The host checks target IDs and GAMMA hit attribution. The guest measures actual HP loss inside GAMMA's damage handler for that exact enemy, since the handler consumes hit power. Add `-Passive` to **both** commands for a separate encounter in which the guest moves in front of a bandit without attacking. Neither mode forces a target. Sight lines, intervening NPCs and weapon choice can change results. Review both logs and the guest screenshots on failure.
+
 After the tests, including any failed runs, restore the normal game settings and remove the test runner.
 
 ```powershell
@@ -61,7 +70,7 @@ python mt/prepare.py clean-qa
 python mt/prepare.py verify
 ```
 
-The render test checks the menu after Apply and two world frames. The field test exercises manual saving on base, in the field and on return. The network test checks the preset, technician billing, scripted death and distinct backpacks verified by the host. It uses 127.0.0.1 and port 28746. Combat AI, live internet play and larger groups need separate testing. Logs can contain local paths and Steam IDs. Keep them private.
+The render test checks the menu after Apply and two world frames. The field test exercises manual saving on base, in the field and on return. The network test checks the preset, technician billing, scripted death and distinct backpacks verified by the host. It uses 127.0.0.1 and port 28746. See the [MT release checklist](RELEASE-CHECKLIST.md) for remaining tests. Logs can contain local paths and Steam IDs. Keep them private.
 
 ## Reference run for mt-626d741-squad3.1
 
