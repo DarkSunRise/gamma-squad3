@@ -170,5 +170,10 @@ function Install-Squad($Root) {
     }
     Copy-Item -LiteralPath "$Source\Play-GAMMA-Coop.cmd" -Destination $Root -Force
     Copy-Item -LiteralPath "$Source\PLAY-RU.txt" -Destination $Root -Force
+    [void][IO.Directory]::CreateDirectory("$work\ui")
+    foreach ($name in 'Launcher.ps1','Sync.ps1','Squad.ps1','versions.json','VPN.ps1') {
+        Copy-Item -LiteralPath "$Source\$name" -Destination "$work\ui" -Force
+    }
+    Copy-Item -LiteralPath "$Source\Squad3.cmd" -Destination $Root -Force
     Set-Content -LiteralPath "$work\installed.ok" -Encoding ASCII -Value $Lock.engine.after
 }
