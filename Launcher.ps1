@@ -144,6 +144,8 @@ function Start-Task($action,$file,$parameters,$message) {
         if ($file -eq 'Sync.ps1') {$parameters+=' -Report "'+$script:report+'"'}
         $argsText='-NoProfile -ExecutionPolicy Bypass -File "'+$PSScriptRoot+'\'+$file+'" '+$parameters
         $script:worker=Start-Process -FilePath "$PSHOME\powershell.exe" -ArgumentList $argsText -WindowStyle Hidden -PassThru -RedirectStandardOutput "$script:sessionFolder\output.log" -RedirectStandardError "$script:sessionFolder\error.log"
+        # Windows PowerShell 5.1 needs the process handle before exit to retain ExitCode.
+        $null=$script:worker.Handle
     } catch {Set-Busy $false;Show-Note $_.Exception.Message $true}
 }
 function Get-DestinationArg {return '-Destination "'+$path.Text.Trim().TrimEnd('\')+'"'}
@@ -207,6 +209,7 @@ $timer.Add_Tick({
         }
         return
     }
+    $script:worker.WaitForExit()
     $exitCode=$script:worker.ExitCode
     $script:worker.Dispose()
     $script:worker=$null

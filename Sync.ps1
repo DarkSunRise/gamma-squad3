@@ -30,6 +30,11 @@ function Assert-LocalPath([string]$Path) {
 function Get-BlobId([string]$Path) {
     if (!(Test-Path -LiteralPath $Path -PathType Leaf)) {return ''}
     $data=[IO.File]::ReadAllBytes($Path)
+    if ($Path -match '\.(ps1|cmd)$') {
+        # GitHub ZIP exports CRLF for these scripts. Git stores LF in the blob.
+        $bytes=[Text.Encoding]::GetEncoding(28591)
+        $data=$bytes.GetBytes(($bytes.GetString($data) -replace '\r\n',([string][char]10)))
+    }
     $head=[Text.Encoding]::ASCII.GetBytes('blob '+$data.Length+[char]0)
     $git=[Security.Cryptography.SHA1]::Create()
     try {
