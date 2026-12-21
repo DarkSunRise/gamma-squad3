@@ -1,5 +1,11 @@
 # Squad3 v1
 
+## Чёрный экран в DX11 с xrRazom 1.5
+
+В [coop/gamedata/shaders/r3](coop/gamedata/shaders/r3) два файла заменяют привязки Screen Space Shaders 24. В меню `distort.s` читает `$user$generic0` вместо `$user$scene_aa`. В игре `postprocess.s` читает `$user$albedo` вместо `$user$scene_final` в обычном режиме и при цветокоррекции. Исходные моды GAMMA не меняются.
+
+После обновления движка сверьте имена буферов с `render_menu` и `phase_combine`. Проверьте меню после «Применить» и загрузите сохранение на Кордоне с выключенным MSAA. На кадре должна быть видна сама локация. Интерфейс работает и при ошибке шейдера.
+
 ## Лаунчер и выпуск обновлений
 
 - `Squad3.cmd` открывает `Launcher.ps1`. При установке интерфейс и обновлятор копируются в `.squad3/ui`. Для ручной проверки выполните `powershell -NoProfile -File .\Sync.ps1 -Destination D:\Squad3`. Для подтверждённого обновления добавьте `-Revision <40 символов из проверки> -Apply`.
