@@ -1,0 +1,491 @@
+--[[
+	Casual Co-op Zone (zcc) 0.1 - squad playtest 3
+	Anomaly 1.5.3 + xrRazom 1.5. Also loads in a solo game without xrRazom.
+
+	1. Death is a respawn: the backpack stays where you fell, worn gear stays on you.
+	2. Manual saves only at friendly bases.
+	3. The host sets lighter upkeep once per campaign. Menu changes survive reloads.
+
+	Co-op model: every machine handles the death of its own player. Only the host creates
+	or removes the dropped bag. A targeted reply identifies the player's own bag.
+]]
+
+-------------------------------------------------------------------------------
+-- SETTINGS. Keep them the same on every machine.
+-------------------------------------------------------------------------------
+local CFG = {
+	respawn          = true,   -- false = vanilla death
+	keep_weapon_ammo = true,   -- ammo that fits the equipped weapons is not dropped
+	grace_s          = 10,     -- seconds without damage after a respawn
+
+	save_at_base     = true,   -- false = vanilla save rules
+	casual_start     = true,   -- apply the host's starting preset once
+	base_radius      = 60,     -- metres around the centre of a base
+
+	base_repair      = false,  -- worn gear is repaired at a base for free
+	repair_to        = 1.0,    -- 0..1
+	base_ammo_mags   = 0,      -- a base tops equipped weapons up to N magazines, 0 = off
+	base_ammo_cd_s   = 600,    -- real seconds between two top-ups
+	corpse_ammo      = 1,      -- ammo rolls per corpse, 1 = vanilla
+}
+
+-------------------------------------------------------------------------------
+local BAG_SECTION  = "inv_backpack"
+local BAG_TIMEOUT  = 10000   -- ms to wait for the bag before the loot is kept instead
+local BAG_REACH    = 30      -- maximum offset from local death to host avatar
+local BAG_REQUEST  = "zcc:drop1"
+local BAG_REPLY    = "zcc:bag1"
+local last_request = {}
+local preset_applied = false
+local SLOW_TICK    = 2000    -- ms
+local BASES_TTL    = 30000   -- ms
+local GEAR_SLOTS   = { 1, 2, 3, 7, 12, 13 }
+local AMMO_SLOTS   = { 2, 3 }
+local FACTIONS     = { "stalker", "csky", "dolg", "freedom", "bandit", "army", "ecolog", "killer",
+                       "monolith", "renegade", "greh", "isg", "zombied" }
+
+local has_xrr      = false
+local keep_items   = {}
+local st           = nil     -- the respawn in progress
+local grace_until  = 0
+local surge_guard  = false   -- respawned during an emission: it must not kill again
+local entry        = nil     -- where this level was entered: { level, x, y, z }
+local bags         = {}      -- host/solo: [id] = { filled, empty }
+local base_cache, base_cache_t = nil, 0
+local next_slow, next_ammo, next_msg = 0, 0, 0
+
+-- True on a joined player's machine: the host owns the world.
+local function is_peer()
+	return has_xrr and XrrIsClient() or false
+end
+
+local function tr(id, ...)
+	return strformat(game.translate_string(id), ...)
+end
+
+-------------------------------------------------------------------------------
+-- BASES
+-------------------------------------------------------------------------------
+local function level_of(gvid)
+	return game_graph():vertex(gvid):level_id()
+end
+
+-- A base counts only if none of the factions that may hold it is an enemy.
+local function is_friendly_base(props, comm)
+	if not props or (tonumber(props.base) or 0) <= 0 then return false end
+	local held = false
+	for _, f in ipairs(FACTIONS) do
+		if (tonumber(props[f]) or 0) > 0 then
+			if game_relations.is_factions_enemies(comm, f) then return false end
+			held = true
+		end
+	end
+	return held
+end
+
+local function friendly_bases()
+	local now = time_global()
+	if base_cache and now - base_cache_t < BASES_TTL then return base_cache end
+	local list = {}
+	if SIMBOARD and SIMBOARD.smarts_by_names then
+		local here = level_of(db.actor:game_vertex_id())
+		local comm = get_actor_true_community()
+		for _, smart in pairs(SIMBOARD.smarts_by_names) do
+			if level_of(smart.m_game_vertex_id) == here then
+				if not smart.props then simulation_objects.get_props(smart) end
+				if is_friendly_base(smart.props, comm) then
+					-- the AI node, not smart.position: it is always walkable
+					list[#list + 1] = vector():set(level.vertex_position(smart.m_level_vertex_id))
+				end
+			end
+		end
+	end
+	base_cache, base_cache_t = list, now
+	return list
+end
+
+local function nearest_base(pos)
+	local best, best_d
+	for _, p in ipairs(friendly_bases()) do
+		local d = pos:distance_to_sqr(p)
+		if not best_d or d < best_d then best, best_d = p, d end
+	end
+	return best, best_d
+end
+
+local function at_base()
+	local _, d = nearest_base(db.actor:position())
+	return d ~= nil and d <= CFG.base_radius * CFG.base_radius
+end
+
+-------------------------------------------------------------------------------
+-- BAG (host and solo)
+-------------------------------------------------------------------------------
+local function make_bag(pos, lvid, gvid, name)
+	local se = alife_create(BAG_SECTION, pos, lvid, gvid)
+	if not se then return end
+	level.map_add_object_spot_ser(se.id, "treasure", tr("st_zcc_bag", name))
+	bags[se.id] = { filled = false, empty = 0 }
+	printf("[zcc] created bag %s for %s", tostring(se.id), tostring(name))
+	return se.id
+end
+
+local function on_bag_request(obj_id, state, token, sender)
+	if not XrrIsHosted() or not token:match("^%d+$") or #token > 12 then return end
+	local last = last_request[sender]
+	local now = time_global()
+	if last and now - last.at < BAG_TIMEOUT then
+		if last.token == token and last.sent then xrr_script_event.send(BAG_REPLY, sender, last.reply) end
+		return
+	end
+	-- Use the host's copy of the avatar for world coordinates and AI vertices.
+	local avatar = xrr_use_intent.requester_avatar(sender)
+	if not avatar then return end
+	local name = XrrPlayers():PeerNickByNetid(sender)
+	local id = make_bag(avatar:position(), avatar:level_vertex_id(), avatar:game_vertex_id(),
+		name and name ~= "" and name or avatar:character_name())
+	if not id then return end
+	local reply = token .. "|" .. id
+	last_request[sender] = { at = now, token = token, reply = reply, id = id }
+end
+
+-- A peer can see the bag before the host's level has it. The native
+-- container-put handler drops the transfer if the host object is missing.
+local function release_ready_bags(now)
+	for sender, req in pairs(last_request) do
+		if now - req.at >= BAG_TIMEOUT then
+			last_request[sender] = nil
+		elseif not req.sent then
+			local box = level.object_by_id(req.id)
+			if box and box:section() == BAG_SECTION then
+				req.sent = xrr_script_event.send(BAG_REPLY, sender, req.reply)
+			end
+		end
+	end
+end
+
+local function on_bag_reply(args, sender)
+	if sender ~= "host" or not is_peer() or not st or not st.wait_bag or st.box_id then return end
+	local token, id = args:match("^(%d+)|(%d+)$")
+	id = tonumber(id)
+	if token == st.token and id and id > 0 and id < 65535 then st.box_id = id end
+end
+
+-- An emptied bag disappears whoever emptied it.
+local function sweep_bags()
+	local placed = alife_storage_manager.get_state().player_created_stashes
+	for id, b in pairs(bags) do
+		local se = alife_object(id)
+		if not se or se:section_name() ~= BAG_SECTION or (placed and placed[id]) then
+			bags[id] = nil
+		else
+			local box = level.object_by_id(id)
+			if box and not box:is_inv_box_empty() then
+				b.filled, b.empty = true, 0
+			elseif box then
+				b.empty = b.empty + 1
+				if b.empty >= (b.filled and 5 or 30) then
+					if level.map_has_object_spot(id, "treasure") ~= 0 then
+						level.map_remove_object_spot(id, "treasure")
+					end
+					bags[id] = nil
+					alife_release(se)
+				end
+			end
+		end
+	end
+end
+
+-------------------------------------------------------------------------------
+-- DEATH -> RESPAWN
+-------------------------------------------------------------------------------
+local function surge_on()
+	return xr_conditions.surge_started() == true
+end
+
+-- These modes have death rules of their own.
+local function other_death_mode()
+	local s = alife_storage_manager.get_state()
+	return s.enable_azazel_mode or (s.ironman and s.ironman.uuid)
+end
+
+local function restore_vitals()
+	local a = db.actor
+	a:set_health_ex(1)
+	a.power = 1
+	a.radiation = 0
+	a.bleeding = 1
+	a.satiety = 1
+	a.psy_health = 1
+	arszi_psy.set_psy_health(1.0)
+	-- thirst kills by script and would do it again right after the respawn
+	if actor_status_thirst and actor_status_thirst.load_state then
+		actor_status_thirst.load_state({ drink = { last_drink = 0 } })
+	end
+end
+
+-- Emission and psy deaths lock the controls and count on a reload to unlock them.
+local function unlock_controls()
+	level.enable_input()
+	level.show_weapon(true)
+	show_indicators(true)
+end
+
+local function is_loot(item)
+	local sec = item:section()
+	if sec:match("^device_pda_%d+$") then return false end
+	if keep_items[sec] then return false end
+	if ini_sys:r_bool_ex(sec, "quest_item", false) then return false end
+	if db.actor:is_on_belt(item) or item_backpack.is_in_slot(item) then return false end
+	if CFG.keep_weapon_ammo and IsAmmo(item) and item_backpack.is_ammo_for_wpn(sec) then return false end
+	return true
+end
+
+local function collect_loot()
+	local ids = {}
+	db.actor:iterate_ruck(function(_, item)
+		if item and is_loot(item) then ids[#ids + 1] = item:id() end
+	end, db.actor)
+	return ids
+end
+
+local function find_bag()
+	local box = st.box_id and level.object_by_id(st.box_id)
+	if box and box:section() == BAG_SECTION and
+		box:position():distance_to_sqr(st.pos) <= BAG_REACH * BAG_REACH then return box end
+end
+
+local function destination(pos)
+	local base = nearest_base(pos)
+	if base then return base, "st_zcc_respawn_base" end
+	if entry and entry.level == level.name() then
+		return vector():set(entry.x, entry.y, entry.z), "st_zcc_respawn_entry"
+	end
+	return pos, "st_zcc_respawn_here"
+end
+
+local function begin_respawn()
+	local a, now = db.actor, time_global()
+	local pos = vector():set(a:position())
+	local dest, msg = destination(pos)
+	st = { t0 = now, due = now + 1500, pos = pos, dest = dest, msg = msg, loot = collect_loot() }
+
+	if a:is_talking() then a:stop_talk() end
+	hide_hud_all()
+	unlock_controls()
+	level.add_pp_effector("sleep_fade.ppe", 1313, false)
+	game_statistics.increment_statistic("deaths")
+
+	if #st.loot == 0 then return end
+	st.wait_bag = true
+	if is_peer() then
+		st.token = tostring(now)
+		xrr_use_intent.request{ verb = BAG_REQUEST, obj_id = 0, state = true, args = st.token }
+	else
+		st.box_id = make_bag(pos, a:level_vertex_id(), a:game_vertex_id(), a:character_name())
+		if not st.box_id then st.wait_bag = false end
+	end
+end
+
+local function step_respawn(now)
+	if st.wait_bag then
+		local box = find_bag()
+		if box then
+			printf("[zcc] sending %s loose items to bag %s", tostring(#st.loot), tostring(box:id()))
+			for _, id in ipairs(st.loot) do
+				local item = level.object_by_id(id)
+				local owner = item and item:parent()
+				if owner and owner:id() == AC_ID then db.actor:transfer_item(item, box) end
+			end
+			st.wait_bag = false
+			-- the bag must stay online until every item has moved
+			st.due = math.max(st.due, now + 1200)
+		elseif now - st.t0 > BAG_TIMEOUT then
+			printf("![zcc] the bag never appeared, loot kept")
+			st.wait_bag = false
+		end
+		return
+	end
+	if now < st.due then return end
+
+	local dest, msg = st.dest, st.msg
+	st = nil
+	grace_until = now + CFG.grace_s * 1000
+	surge_guard = surge_on()
+	db.actor:set_actor_position(dest)
+	restore_vitals()
+	unlock_controls()
+	actor_menu.set_msg(1, tr(msg), 6)
+	printf("[zcc] respawn complete: %s", msg)
+end
+
+local function actor_on_before_death(who, flags)
+	if not CFG.respawn or flags.ret_value == false or other_death_mode() then return end
+	flags.ret_value = false
+	restore_vitals()
+	if st or time_global() < grace_until or (surge_guard and surge_on()) then
+		unlock_controls()
+		return
+	end
+	begin_respawn()
+end
+
+local function actor_on_before_hit(shit, bone_id, flags)
+	if st or time_global() < grace_until then
+		shit.power = 0
+		flags.ret_value = false
+	end
+end
+
+-------------------------------------------------------------------------------
+-- BASE SERVICE
+-------------------------------------------------------------------------------
+local function repair_gear()
+	local done = false
+	for _, slot in ipairs(GEAR_SLOTS) do
+		local obj = db.actor:item_in_slot(slot)
+		if obj and obj:section() ~= "pri_a17_gauss_rifle"
+		and (slot == 13 or IsWeapon(obj) or IsOutfit(obj) or IsHeadgear(obj))
+		and obj:condition() < CFG.repair_to - 0.02 then
+			obj:set_condition(CFG.repair_to)
+			done = true
+		end
+	end
+	return done
+end
+
+local function top_up_ammo()
+	local given = false
+	for _, slot in ipairs(AMMO_SLOTS) do
+		local wpn = db.actor:item_in_slot(slot)
+		local types = wpn and utils_item.get_ammo(wpn:section(), wpn:id()) or {}
+		local first = types[1]
+		if first and IsItem("ammo", first) and not IsItem("grenade_ammo", first)
+		and not string.find(first, "gauss") then
+			local fits, have = {}, 0
+			for _, sec in ipairs(types) do fits[sec] = true end
+			db.actor:iterate_inventory(function(_, item)
+				if item and fits[item:section()] and IsAmmo(item) then have = have + item:ammo_get_count() end
+			end, db.actor)
+			local mag  = ini_sys:r_float_ex(wpn:section(), "ammo_mag_size") or 30
+			local need = math.floor(math.min(CFG.base_ammo_mags * mag, 180)) - have
+			if need > 0 then
+				alife_create_item(first, db.actor, { ammo = need })
+				given = true
+			end
+		end
+	end
+	return given
+end
+
+local function base_service(now)
+	if not CFG.base_repair and CFG.base_ammo_mags <= 0 then return end
+	if not at_base() then return end
+	local fixed = CFG.base_repair and repair_gear()
+	local ammo  = CFG.base_ammo_mags > 0 and now >= next_ammo and top_up_ammo()
+	if ammo then next_ammo = now + CFG.base_ammo_cd_s * 1000 end
+	if (fixed or ammo) and now >= next_msg then
+		next_msg = now + 30000
+		actor_menu.set_msg(1, tr(ammo and "st_zcc_service_ammo" or "st_zcc_service"), 5)
+	end
+end
+
+-------------------------------------------------------------------------------
+-- CALLBACKS
+-------------------------------------------------------------------------------
+-- Use Anomaly's setters, which xrRazom wraps to synchronize host changes.
+-- Preserve easier starting values and leave the combat settings alone.
+local function apply_preset()
+	if not CFG.casual_start or preset_applied or is_peer() or other_death_mode() then return end
+	local d = game_difficulties
+	local function tune(get, set, key, limit, choose)
+		local current = get(key)
+		if type(current) == "number" and choose(current, limit) ~= current then set(key, limit) end
+	end
+	tune(d.get_game_factor, d.set_game_factor, "weight", 50, math.max)
+	tune(d.get_eco_factor, d.set_eco_factor, "repair", 0.65, math.min)
+	tune(d.get_eco_factor, d.set_eco_factor, "weapon_degradation", 0.65, math.min)
+	for _, key in ipairs({"thirst", "sleep"}) do
+		if d.get_game_factor(key) then d.set_game_factor(key, false) end
+	end
+	preset_applied = true
+	printf("[zcc] starting preset applied: weight=%s repair=%s wear=%s rewards=%s",
+		tostring(d.get_game_factor("weight")), tostring(d.get_eco_factor("repair")),
+		tostring(d.get_eco_factor("weapon_degradation")), tostring(d.get_eco_factor("rewards")))
+end
+
+local function actor_on_update()
+	local now = time_global()
+	if next(last_request) then release_ready_bags(now) end
+	if st then step_respawn(now) end
+	if now < next_slow then return end
+	next_slow = now + SLOW_TICK
+	if not st and db.actor:alive() then
+		if surge_guard and not surge_on() then surge_guard = false end
+		base_service(now)
+	end
+	if not is_peer() then sweep_bags() end
+end
+
+local function on_before_save_input(flags, typ, text)
+	if flags.ret == true then return end
+	if st then flags.ret = true return end
+	if not CFG.save_at_base then return end
+	if not (db.actor and db.actor:alive()) or level.name() == "fake_start" then return end
+	if at_base() then return end
+	flags.ret = true
+	actor_menu.set_msg(1, tr("st_zcc_no_save"), 4)
+	exec_console_cmd("main_menu off")
+end
+
+local function actor_on_first_update()
+	base_cache = nil
+	if level.name() == "fake_start" then return end
+	apply_preset()
+	if entry and entry.level == level.name() then return end
+	local p = db.actor:position()
+	entry = { level = level.name(), x = p.x, y = p.y, z = p.z }
+end
+
+local function save_state(m_data)
+	m_data.zcc = { entry = entry, bags = bags, preset_applied = preset_applied }
+end
+
+local function load_state(m_data)
+	local d = m_data.zcc
+	preset_applied = d and d.preset_applied or false
+	st, entry, bags = nil, d and d.entry, d and d.bags or {}
+	last_request, base_cache, grace_until, surge_guard = {}, nil, 0, false
+	next_slow, next_ammo, next_msg = 0, 0, 0
+end
+
+function on_game_start()
+	has_xrr = XrrNet ~= nil
+	keep_items = utils_data.collect_section(
+		ini_file("items\\settings\\backpack_stash.ltx"), "actor_backpack_keep_items", true) or {}
+
+	if has_xrr then
+		-- PeerDb keeps the player's fallback position. Only the host owns the bag table.
+		xrr_peer_mdata.register("zcc", { "entry" })
+		xrr_use_intent.register(BAG_REQUEST, on_bag_request)
+		xrr_script_event.register(BAG_REPLY, on_bag_reply)
+	end
+
+	if CFG.corpse_ammo > 1 then
+		local orig = death_manager.try_spawn_ammo
+		death_manager.try_spawn_ammo = function(npc)
+			orig(npc)
+			if is_peer() then return end
+			for _ = 2, CFG.corpse_ammo do orig(npc) end
+		end
+	end
+
+	RegisterScriptCallback("save_state", save_state)
+	RegisterScriptCallback("load_state", load_state)
+	RegisterScriptCallback("actor_on_first_update", actor_on_first_update)
+	RegisterScriptCallback("actor_on_update", actor_on_update)
+	RegisterScriptCallback("actor_on_before_death", actor_on_before_death)
+	RegisterScriptCallback("actor_on_before_hit", actor_on_before_hit)
+	RegisterScriptCallback("on_before_save_input", on_before_save_input)
+	printf("[zcc] squad playtest 3 loaded, xrRazom=%s", tostring(has_xrr))
+end

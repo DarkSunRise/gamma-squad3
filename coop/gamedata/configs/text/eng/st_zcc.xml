@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="windows-1251" ?>
+<string_table>
+	<string id="st_zcc_bag">
+		<text>Backpack of %s</text>
+	</string>
+	<string id="st_zcc_respawn_base">
+		<text>You were dragged to a base.</text>
+	</string>
+	<string id="st_zcc_respawn_entry">
+		<text>You came to where you entered the area.</text>
+	</string>
+	<string id="st_zcc_respawn_here">
+		<text>You came to where you fell.</text>
+	</string>
+	<string id="st_zcc_no_save">
+		<text>You can save only at a friendly base.</text>
+	</string>
+	<string id="st_zcc_service">
+		<text>Base: gear repaired.</text>
+	</string>
+	<string id="st_zcc_service_ammo">
+		<text>Base: gear checked, ammo topped up.</text>
+	</string>
+</string_table>

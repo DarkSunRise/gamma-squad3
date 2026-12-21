@@ -1,0 +1,17 @@
+gamedata/configs/mod_system_xrr_rescue.ltx
+gamedata/configs/plugins/mod_encyclopedia_interactivity_xrr_powered_exos.ltx
+gamedata/configs/text/eng/zzzzzz_xrr_currency.xml
+gamedata/configs/text/rus/zzzzzz_xrr_currency.xml
+gamedata/configs/text/ukr/zzzzzz_xrr_currency.xml
+gamedata/configs/ui/chatbox.xml
+gamedata/configs/unlocalizers/unlocalizer_xrr_release_item_manager.ltx
+gamedata/configs/xrr_rewrites/xrr_nta.ltx
+gamedata/configs/xrr_rewrites/xrr_trader_autoinject.ltx
+gamedata/configs/xrr_rewrites/xrr_useful_idiots.ltx
+gamedata/scripts/xrr_dialog_delegate.script
+gamedata/scripts/xrr_patch_anomalous_stash.script
+gamedata/scripts/xrr_patch_campfire_placeable.script
+gamedata/scripts/xrr_patch_encyclopedia_messages_restored.script
+gamedata/scripts/xrr_patch_fair_autocomplete.script
+gamedata/scripts/xrr_patch_skills.script
+gamedata/scripts/xrr_patch_toxic_air.script

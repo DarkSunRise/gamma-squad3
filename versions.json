@@ -1,0 +1,96 @@
+{
+  "git": {
+    "Stalker_GAMMA.git": "91ad3917ee9d13ddc43e734fc85c4c895206ad21",
+    "engine": "626d741b8158306c595da129830ec9a41f2f2cfa",
+    "engine-1.5": "a820477304c5ceeedc60d6df96fc4aba6f6c6b99",
+    "gamma_large_files_v2.git": "d83de0111c6060edfe7ae27e2102288ed0555aa2",
+    "gamma_setup.git": "cb58077bb9aca5c485702a63821b3381abc8722e",
+    "teivaz_anomaly_gunslinger.git": "d31ed61d91629329dec67c81706959ec8b2fd642"
+  },
+  "slim": "f57d8173d45c32dc9dd4808cde5b3c75e8af90e69b669c694ab879453804fb21",
+  "cli": "37eeef04fa06a08d0b6d077375b1d28ae2c800340b9037c4b89750d03831f8af",
+  "engine": {
+    "patch": "patches/DX11-AVX.delta",
+    "sha256": "320b7d231799810cb67ca41d43f5b2b50fef473a969767431506b1b227166d01",
+    "before": "ac994860e30efc9ddf3dd7d398ca059cff49db22b273c1afe07490246f3cc10b",
+    "after": "69f1a9dd2dc6df9f120c29988ffba7a9c5d324b1e80e4d31e9a2f01a5309198d"
+  },
+  "overrides": [
+    {
+      "patch": "patches/axr_options.ltx.delta",
+      "sha256": "b67e4ddd5b2b9f26838dd8e07d9abefef492a4af1549a8f66511f8563591594a",
+      "before": "c926837cde0951b0e9fb5661d4bbd4c2bc6c5ecb2e8db978b31e110915c21bfb",
+      "after": "91092e8f920b85a9a8aeb7d2d8a5f49636a571ffc63505fca97d2bbd96391036",
+      "source": "G.A.M.M.A. MCM values - Rename to keep your personal changes/gamedata/configs/axr_options.ltx",
+      "target": "gamedata/configs/axr_options.ltx"
+    },
+    {
+      "patch": "patches/dialogs.xml.delta",
+      "sha256": "534001644837aa10e1c6af78f017b3c592acefb43f250c4c5765178e7c1f8f1b",
+      "before": "4c5d65e601fb5d340f012590aa636fbf242cabd41284ae7c379a41646ba6194d",
+      "after": "7efc8e777d5f056e78a4c436068a8bb4cea3b3741ee308eea779da9702dd6b84",
+      "source": "G.A.M.M.A. Quests Rebalance/gamedata/configs/gameplay/dialogs.xml",
+      "target": "gamedata/configs/gameplay/dialogs.xml"
+    },
+    {
+      "patch": "patches/ui_inventory.script.delta",
+      "sha256": "e24fec104aa9d24d75cef93cb1a2e1550e28940b5fee1d4ee0c908ab138d59d3",
+      "before": "3dd7e9c23f84203f47077dac2d1b645e5ddd1d4461f2c9833a503e20ce423eb3",
+      "after": "fd10e0b06cc7bd4bffdf3d113932fdc2b2e3f2c47dd2247d09d6ca95ae16f6bc",
+      "source": "G.A.M.M.A. Accurate Defense Values/gamedata/scripts/ui_inventory.script",
+      "target": "gamedata/scripts/ui_inventory.script"
+    },
+    {
+      "patch": "patches/models_lfo_light_dot_weapons.s.delta",
+      "sha256": "9d4eb8ca7d07f4c05f250bc07553f2a03382f7b865b37b8b0ee39aee9b33ed72",
+      "before": "2fdb4f6bd8bf69f648bab300d3b4f3cb38a2edcf6cd6bfb5e4a9c74179d294be",
+      "after": "456ee2a4a92b5eaaa98569b232dc55f6b7bd2b1bf877f1b3f00f87f73e4768c7",
+      "source": "190- Screen Space Shaders 24 - Ascii1457/gamedata/shaders/r3/models_lfo_light_dot_weapons.s",
+      "target": "gamedata/shaders/r3/models_lfo_light_dot_weapons.s"
+    },
+    {
+      "patch": "patches/models_reflex_reticle.s.delta",
+      "sha256": "5811bad89ecb513a0204c882a141b1fbcb77d7c5bfed03075b1fc4ddfe55b456",
+      "before": "075cf5f76c646c08e8733f464cf75214652c18cdfe4f90ca3f620e3f0d5e3841",
+      "after": "4ac8a46de5f8fe6188ef3f5912d999798eb2ca867a9657c5ba9b7bab03c35bc3",
+      "source": "190- Screen Space Shaders 24 - Ascii1457/gamedata/shaders/r3/models_reflex_reticle.s",
+      "target": "gamedata/shaders/r3/models_reflex_reticle.s"
+    },
+    {
+      "patch": "patches/models_reflex_reticle_3db.s.delta",
+      "sha256": "89b402d093ad191f53a94a79d708bc5dd94df3458cf593d327526629f108fd43",
+      "before": "e4cf9208456e30b1ef109e1845d21546e9cf6d3663927a85e125de33d5f9ea00",
+      "after": "c16f250021f8525afdd2a72e4dc5dbc33ba8078aa5c4c9d5116549f58c5b2554",
+      "source": "190- Screen Space Shaders 24 - Ascii1457/gamedata/shaders/r3/models_reflex_reticle_3db.s",
+      "target": "gamedata/shaders/r3/models_reflex_reticle_3db.s"
+    },
+    {
+      "patch": "patches/models_reflex_reticle_simple.s.delta",
+      "sha256": "5c55a8fdb89af47064b03567cd9c7ce3e00fb936167fd088aea34d135a98a9c5",
+      "before": "47168690a95ece4bd2ffbef4f4b13552abcd63e63fab8fa99b74512ac9f03479",
+      "after": "55b44487cde61eea912dd0d4789f4c967ac838247490f5cdbdc41f07814ed3d0",
+      "source": "190- Screen Space Shaders 24 - Ascii1457/gamedata/shaders/r3/models_reflex_reticle_simple.s",
+      "target": "gamedata/shaders/r3/models_reflex_reticle_simple.s"
+    },
+    {
+      "patch": "patches/models_reflex_reticle_simple_3db.s.delta",
+      "sha256": "99163766f500293339556ba0ab6c44f41a31e447c9731d9b6c76e8959e2f3de2",
+      "before": "9cfb8ad61c1321ebe92d1a7b987d0b63a21f61f1672bcc7714d66117fb039904",
+      "after": "154b8b2a4b7dc6f86f42932c5d44e6e5cc35bf93f56879f67427b8108593409a",
+      "source": "190- Screen Space Shaders 24 - Ascii1457/gamedata/shaders/r3/models_reflex_reticle_simple_3db.s",
+      "target": "gamedata/shaders/r3/models_reflex_reticle_simple_3db.s"
+    },
+    {
+      "patch": "patches/pda_overlay.s.delta",
+      "sha256": "1aeecf3ffaf30ba691d7dcedaaca0a5fbc951db3cbf0f1e0bf52a51c6ac33012",
+      "before": "9f184645811dbff8477af80761f6bb567b51cf2e14fa6348b953484c579142f5",
+      "after": "eaba4f7f027647254a7b236892966d165aa179926714ba3f104143973297f7b9",
+      "source": "190- Screen Space Shaders 24 - Ascii1457/gamedata/shaders/r3/pda_overlay.s",
+      "target": "gamedata/shaders/r3/pda_overlay.s"
+    }
+  ],
+  "lists": {
+    "modlist.txt": "97e5ae965699987a51e388807feb4312f439186e43796245bf7f70818d994c1a",
+    "modpack_maker_list.txt": "b8360f431a50632f5ae722e2d5d69741f8fdedebad29d42a904fcaf60222d3e2"
+  }
+}

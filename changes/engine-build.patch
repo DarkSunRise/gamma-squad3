@@ -1,0 +1,81 @@
+diff --git a/src/3rd party/ode/include/ode/config.h b/src/3rd party/ode/include/ode/config.h
+index 9ee99c7157154d0351da37b348458fdffbfdc6a3..56580de9788bc6b68c5f4d7b546f304fd423f9a6 100644
+--- a/src/3rd party/ode/include/ode/config.h	
++++ b/src/3rd party/ode/include/ode/config.h	
+@@ -101,7 +101,7 @@ typedef short           int16;
+ 
+ typedef unsigned short  uint16;
+ 
+-typedef char            int8;
++typedef signed char     int8;
+ 
+ typedef unsigned char   uint8;
+ 
+diff --git a/src/xrGame/xrRazom/net/xrr_net_sockets.cpp b/src/xrGame/xrRazom/net/xrr_net_sockets.cpp
+index 6c41a32b09acb23bc6bfe2529e0657f6f87d9146..b0e1c731f0b25568e0cfef8591d309c7ab325020 100644
+--- a/src/xrGame/xrRazom/net/xrr_net_sockets.cpp
++++ b/src/xrGame/xrRazom/net/xrr_net_sockets.cpp
+@@ -14,7 +14,7 @@ static int add_send_opts(SteamNetworkingConfigValue_t* opts, int n)
+ }
+ 
+ bool XrrServer::open_listen_socket(u16 virtual_port,
+-                                   PFN_SteamNetConnectionStatusChanged callback)
++                                   FnSteamNetConnectionStatusChanged callback)
+ {
+     SteamNetworkingConfigValue_t opts[1 + XRR_NET_SEND_OPTS];
+     int n = 0;
+@@ -42,7 +42,7 @@ void XrrServer::close_listen_socket()
+ }
+ 
+ bool XrrServer::open_listen_socket_ip(u16 port,
+-                                       PFN_SteamNetConnectionStatusChanged /*callback*/)
++                                       FnSteamNetConnectionStatusChanged /*callback*/)
+ {
+     SteamNetworkingIPAddr localAddr;
+     localAddr.Clear();
+@@ -82,7 +82,7 @@ static bool parse_ip_addr(pcstr addr_port, SteamNetworkingIPAddr& out)
+ }
+ 
+ bool XrrClient::connect(const SteamNetworkingIdentity& host_identity, u16 virtual_port,
+-                        PFN_SteamNetConnectionStatusChanged callback)
++                        FnSteamNetConnectionStatusChanged callback)
+ {
+     SteamNetworkingConfigValue_t opts[1 + XRR_NET_SEND_OPTS];
+     int n = 0;
+@@ -96,7 +96,7 @@ bool XrrClient::connect(const SteamNetworkingIdentity& host_identity, u16 virtua
+ }
+ 
+ bool XrrClient::connect_ip(pcstr addr_port,
+-                            PFN_SteamNetConnectionStatusChanged /*callback*/)
++                            FnSteamNetConnectionStatusChanged /*callback*/)
+ {
+     SteamNetworkingIPAddr addr;
+     if (!parse_ip_addr(addr_port, addr))
+diff --git a/src/xrGame/xrRazom/net/xrr_net_sockets.h b/src/xrGame/xrRazom/net/xrr_net_sockets.h
+index 98797d98072ff7ed4da7e7e19b31bbacbe1de6ed..334ac0c49c434cb72649e18d8b73b016ae6361a9 100644
+--- a/src/xrGame/xrRazom/net/xrr_net_sockets.h
++++ b/src/xrGame/xrRazom/net/xrr_net_sockets.h
+@@ -17,9 +17,9 @@ public:
+     ~XrrServer() { close_listen_socket(); }
+ 
+     bool open_listen_socket(u16 virtual_port = 0,
+-                            PFN_SteamNetConnectionStatusChanged callback = nullptr);
++                            FnSteamNetConnectionStatusChanged callback = nullptr);
+     bool open_listen_socket_ip(u16 port,
+-                               PFN_SteamNetConnectionStatusChanged callback = nullptr);
++                               FnSteamNetConnectionStatusChanged callback = nullptr);
+ 
+     bool is_socket_open()    const;
+     void close_listen_socket();
+@@ -38,9 +38,9 @@ public:
+     ~XrrClient() { disconnect(); }
+ 
+     bool connect(const SteamNetworkingIdentity& host_identity, u16 virtual_port = 0,
+-                 PFN_SteamNetConnectionStatusChanged callback = nullptr);
++                 FnSteamNetConnectionStatusChanged callback = nullptr);
+     bool connect_ip(pcstr addr_port,
+-                    PFN_SteamNetConnectionStatusChanged callback = nullptr);
++                    FnSteamNetConnectionStatusChanged callback = nullptr);
+ 
+     bool is_connected() const;
+     // linger flushes queued reliable data before closing; a clean leave needs it,

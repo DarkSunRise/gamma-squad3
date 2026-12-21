@@ -1,0 +1,476 @@
+diff --git a/gamedata/configs/text/eng/st_zcc.xml b/gamedata/configs/text/eng/st_zcc.xml
+index e60b4bc8e9e2d0c9aa76494cd951c61a7a082229..8276664e9a53959f456daad8576d402b2f3a1bc1 100644
+--- a/gamedata/configs/text/eng/st_zcc.xml
++++ b/gamedata/configs/text/eng/st_zcc.xml
+@@ -1,24 +1,24 @@
+-<?xml version="1.0" encoding="windows-1251" ?>
+-<string_table>
+-	<string id="st_zcc_bag">
+-		<text>Backpack of %s</text>
+-	</string>
+-	<string id="st_zcc_respawn_base">
+-		<text>You were dragged to a base. Your backpack is where you fell.</text>
+-	</string>
+-	<string id="st_zcc_respawn_entry">
+-		<text>You came to where you entered the area. Your backpack is where you fell.</text>
+-	</string>
+-	<string id="st_zcc_respawn_here">
+-		<text>You came to where you fell.</text>
+-	</string>
+-	<string id="st_zcc_no_save">
+-		<text>You can save only at a friendly base.</text>
+-	</string>
+-	<string id="st_zcc_service">
+-		<text>Base: gear repaired.</text>
+-	</string>
+-	<string id="st_zcc_service_ammo">
+-		<text>Base: gear checked, ammo topped up.</text>
+-	</string>
+-</string_table>
++<?xml version="1.0" encoding="windows-1251" ?>
++<string_table>
++	<string id="st_zcc_bag">
++		<text>Backpack of %s</text>
++	</string>
++	<string id="st_zcc_respawn_base">
++		<text>You were dragged to a base.</text>
++	</string>
++	<string id="st_zcc_respawn_entry">
++		<text>You came to where you entered the area.</text>
++	</string>
++	<string id="st_zcc_respawn_here">
++		<text>You came to where you fell.</text>
++	</string>
++	<string id="st_zcc_no_save">
++		<text>You can save only at a friendly base.</text>
++	</string>
++	<string id="st_zcc_service">
++		<text>Base: gear repaired.</text>
++	</string>
++	<string id="st_zcc_service_ammo">
++		<text>Base: gear checked, ammo topped up.</text>
++	</string>
++</string_table>
+diff --git a/gamedata/configs/text/rus/st_zcc.xml b/gamedata/configs/text/rus/st_zcc.xml
+index 5afe70c49b35c620a0183078c12f2aa3ac056e40..ea5ab9c717af225c9ea9d4d5cbfb1cb7ed89216d 100644
+--- a/gamedata/configs/text/rus/st_zcc.xml
++++ b/gamedata/configs/text/rus/st_zcc.xml
+@@ -1,24 +1,24 @@
+-<?xml version="1.0" encoding="windows-1251" ?>
+-<string_table>
+-	<string id="st_zcc_bag">
+-		<text>Рюкзак: %s</text>
+-	</string>
+-	<string id="st_zcc_respawn_base">
+-		<text>Тебя дотащили до базы. Рюкзак остался там, где ты упал.</text>
+-	</string>
+-	<string id="st_zcc_respawn_entry">
+-		<text>Ты очнулся у входа на локацию. Рюкзак остался там, где ты упал.</text>
+-	</string>
+-	<string id="st_zcc_respawn_here">
+-		<text>Ты очнулся там же, где упал.</text>
+-	</string>
+-	<string id="st_zcc_no_save">
+-		<text>Сохраниться можно только на дружественной базе.</text>
+-	</string>
+-	<string id="st_zcc_service">
+-		<text>База: снаряжение починено.</text>
+-	</string>
+-	<string id="st_zcc_service_ammo">
+-		<text>База: снаряжение в порядке, патроны добраны.</text>
+-	</string>
+-</string_table>
++<?xml version="1.0" encoding="windows-1251" ?>
++<string_table>
++	<string id="st_zcc_bag">
++		<text>Рюкзак: %s</text>
++	</string>
++	<string id="st_zcc_respawn_base">
++		<text>Тебя дотащили до базы.</text>
++	</string>
++	<string id="st_zcc_respawn_entry">
++		<text>Ты очнулся у входа на локацию.</text>
++	</string>
++	<string id="st_zcc_respawn_here">
++		<text>Ты очнулся там же, где упал.</text>
++	</string>
++	<string id="st_zcc_no_save">
++		<text>Сохраниться можно только на дружественной базе.</text>
++	</string>
++	<string id="st_zcc_service">
++		<text>База: снаряжение починено.</text>
++	</string>
++	<string id="st_zcc_service_ammo">
++		<text>База: снаряжение в порядке, патроны добраны.</text>
++	</string>
++</string_table>
+diff --git a/gamedata/configs/text/ukr/st_zcc.xml b/gamedata/configs/text/ukr/st_zcc.xml
+index 24f7280c99f1ba2caac26430bf54d7fce7bc5045..e8fb1e67b2f18631f7fbcc8d47a6936a9fbfd297 100644
+--- a/gamedata/configs/text/ukr/st_zcc.xml
++++ b/gamedata/configs/text/ukr/st_zcc.xml
+@@ -1,24 +1,24 @@
+-<?xml version="1.0" encoding="windows-1251" ?>
+-<string_table>
+-	<string id="st_zcc_bag">
+-		<text>Рюкзак: %s</text>
+-	</string>
+-	<string id="st_zcc_respawn_base">
+-		<text>Тебе дотягли до бази. Рюкзак лишився там, де ти впав.</text>
+-	</string>
+-	<string id="st_zcc_respawn_entry">
+-		<text>Ти отямився біля входу на локацію. Рюкзак лишився там, де ти впав.</text>
+-	</string>
+-	<string id="st_zcc_respawn_here">
+-		<text>Ти отямився там, де впав.</text>
+-	</string>
+-	<string id="st_zcc_no_save">
+-		<text>Зберегтися можна лише на дружній базі.</text>
+-	</string>
+-	<string id="st_zcc_service">
+-		<text>База: спорядження полагоджено.</text>
+-	</string>
+-	<string id="st_zcc_service_ammo">
+-		<text>База: спорядження в порядку, набої поповнено.</text>
+-	</string>
+-</string_table>
++<?xml version="1.0" encoding="windows-1251" ?>
++<string_table>
++	<string id="st_zcc_bag">
++		<text>Рюкзак: %s</text>
++	</string>
++	<string id="st_zcc_respawn_base">
++		<text>Тебе дотягли до бази.</text>
++	</string>
++	<string id="st_zcc_respawn_entry">
++		<text>Ти отямився біля входу на локацію.</text>
++	</string>
++	<string id="st_zcc_respawn_here">
++		<text>Ти отямився там, де впав.</text>
++	</string>
++	<string id="st_zcc_no_save">
++		<text>Зберегтися можна лише на дружній базі.</text>
++	</string>
++	<string id="st_zcc_service">
++		<text>База: спорядження полагоджено.</text>
++	</string>
++	<string id="st_zcc_service_ammo">
++		<text>База: спорядження в порядку, набої поповнено.</text>
++	</string>
++</string_table>
+diff --git a/gamedata/scripts/zcc_casual_coop.script b/gamedata/scripts/zcc_casual_coop.script
+index 9075bd0b03d9a5be658fe1c286e5a8d3ff8e7546..47b7380ffee4912687e577c5d389fe938ff42732 100644
+--- a/gamedata/scripts/zcc_casual_coop.script
++++ b/gamedata/scripts/zcc_casual_coop.script
+@@ -1,13 +1,13 @@
+ --[[
+-	Casual Co-op Zone (zcc) 0.1
++	Casual Co-op Zone (zcc) 0.1 - squad playtest 3
+ 	Anomaly 1.5.3 + xrRazom 1.5. Also loads in a solo game without xrRazom.
+ 
+ 	1. Death is a respawn: the backpack stays where you fell, worn gear stays on you.
+-	2. Manual saves only near a base that is friendly to your faction.
+-	3. A friendly base repairs worn gear and tops up ammo. Corpses carry more ammo.
++	2. Manual saves only at friendly bases.
++	3. The host sets lighter upkeep once per campaign. Menu changes survive reloads.
+ 
+ 	Co-op model: every machine handles the death of its own player. Only the host creates
+-	or removes the dropped bag; a joined player asks for it with the verb "zcc:bag".
++	or removes the dropped bag. A targeted reply identifies the player's own bag.
+ ]]
+ 
+ -------------------------------------------------------------------------------
+@@ -18,20 +18,25 @@ local CFG = {
+ 	keep_weapon_ammo = true,   -- ammo that fits the equipped weapons is not dropped
+ 	grace_s          = 10,     -- seconds without damage after a respawn
+ 
+-	save_at_base     = true,   -- false = save anywhere
++	save_at_base     = true,   -- false = vanilla save rules
++	casual_start     = true,   -- apply the host's starting preset once
+ 	base_radius      = 60,     -- metres around the centre of a base
+ 
+-	base_repair      = true,   -- worn gear is repaired at a base for free
++	base_repair      = false,  -- worn gear is repaired at a base for free
+ 	repair_to        = 1.0,    -- 0..1
+-	base_ammo_mags   = 3,      -- a base tops equipped weapons up to N magazines, 0 = off
++	base_ammo_mags   = 0,      -- a base tops equipped weapons up to N magazines, 0 = off
+ 	base_ammo_cd_s   = 600,    -- real seconds between two top-ups
+-	corpse_ammo      = 2,      -- ammo rolls per corpse, 1 = vanilla
++	corpse_ammo      = 1,      -- ammo rolls per corpse, 1 = vanilla
+ }
+ 
+ -------------------------------------------------------------------------------
+ local BAG_SECTION  = "inv_backpack"
+ local BAG_TIMEOUT  = 10000   -- ms to wait for the bag before the loot is kept instead
+-local BAG_REACH    = 30      -- m, how far from a joined player the host accepts a bag
++local BAG_REACH    = 30      -- maximum offset from local death to host avatar
++local BAG_REQUEST  = "zcc:drop1"
++local BAG_REPLY    = "zcc:bag1"
++local last_request = {}
++local preset_applied = false
+ local SLOW_TICK    = 2000    -- ms
+ local BASES_TTL    = 30000   -- ms
+ local GEAR_SLOTS   = { 1, 2, 3, 7, 12, 13 }
+@@ -51,7 +56,7 @@ local next_slow, next_ammo, next_msg = 0, 0, 0
+ 
+ -- True on a joined player's machine: the host owns the world.
+ local function is_peer()
+-	return has_xrr and XrrIsConnected() or false
++	return has_xrr and XrrIsClient() or false
+ end
+ 
+ local function tr(id, ...)
+@@ -121,24 +126,49 @@ local function make_bag(pos, lvid, gvid, name)
+ 	if not se then return end
+ 	level.map_add_object_spot_ser(se.id, "treasure", tr("st_zcc_bag", name))
+ 	bags[se.id] = { filled = false, empty = 0 }
++	printf("[zcc] created bag %s for %s", tostring(se.id), tostring(name))
+ 	return se.id
+ end
+ 
+-local function on_bag_request(obj_id, state, args, sender)
+-	local x, y, z, lvid, gvid, name =
+-		string.match(tostring(args), "^(%-?[%d%.]+)|(%-?[%d%.]+)|(%-?[%d%.]+)|(%d+)|(%d+)|(.*)$")
+-	x, y, z, lvid, gvid = tonumber(x), tonumber(y), tonumber(z), tonumber(lvid), tonumber(gvid)
+-	local avatar = xrr_use_intent.requester_avatar(sender)
+-	if not (x and y and z and lvid and gvid and avatar) then
+-		printf("![zcc] bag request from %s refused: bad arguments or no avatar", tostring(sender))
++local function on_bag_request(obj_id, state, token, sender)
++	if not XrrIsHosted() or not token:match("^%d+$") or #token > 12 then return end
++	local last = last_request[sender]
++	local now = time_global()
++	if last and now - last.at < BAG_TIMEOUT then
++		if last.token == token and last.sent then xrr_script_event.send(BAG_REPLY, sender, last.reply) end
+ 		return
+ 	end
+-	local pos = vector():set(x, y, z)
+-	if avatar:position():distance_to_sqr(pos) > BAG_REACH * BAG_REACH then
+-		printf("![zcc] bag request from %s refused: too far from the player", tostring(sender))
+-		return
++	-- Use the host's copy of the avatar for world coordinates and AI vertices.
++	local avatar = xrr_use_intent.requester_avatar(sender)
++	if not avatar then return end
++	local name = XrrPlayers():PeerNickByNetid(sender)
++	local id = make_bag(avatar:position(), avatar:level_vertex_id(), avatar:game_vertex_id(),
++		name and name ~= "" and name or avatar:character_name())
++	if not id then return end
++	local reply = token .. "|" .. id
++	last_request[sender] = { at = now, token = token, reply = reply, id = id }
++end
++
++-- A peer can see the bag before the host's level has it. The native
++-- container-put handler drops the transfer if the host object is missing.
++local function release_ready_bags(now)
++	for sender, req in pairs(last_request) do
++		if now - req.at >= BAG_TIMEOUT then
++			last_request[sender] = nil
++		elseif not req.sent then
++			local box = level.object_by_id(req.id)
++			if box and box:section() == BAG_SECTION then
++				req.sent = xrr_script_event.send(BAG_REPLY, sender, req.reply)
++			end
++		end
+ 	end
+-	make_bag(pos, lvid, gvid, string.sub(name, 1, 40))
++end
++
++local function on_bag_reply(args, sender)
++	if sender ~= "host" or not is_peer() or not st or not st.wait_bag or st.box_id then return end
++	local token, id = args:match("^(%d+)|(%d+)$")
++	id = tonumber(id)
++	if token == st.token and id and id > 0 and id < 65535 then st.box_id = id end
+ end
+ 
+ -- An emptied bag disappears whoever emptied it.
+@@ -189,7 +219,9 @@ local function restore_vitals()
+ 	a.psy_health = 1
+ 	arszi_psy.set_psy_health(1.0)
+ 	-- thirst kills by script and would do it again right after the respawn
+-	actor_status_thirst.load_state({ drink = { last_drink = 0 } })
++	if actor_status_thirst and actor_status_thirst.load_state then
++		actor_status_thirst.load_state({ drink = { last_drink = 0 } })
++	end
+ end
+ 
+ -- Emission and psy deaths lock the controls and count on a reload to unlock them.
+@@ -201,6 +233,7 @@ end
+ 
+ local function is_loot(item)
+ 	local sec = item:section()
++	if sec:match("^device_pda_%d+$") then return false end
+ 	if keep_items[sec] then return false end
+ 	if ini_sys:r_bool_ex(sec, "quest_item", false) then return false end
+ 	if db.actor:is_on_belt(item) or item_backpack.is_in_slot(item) then return false end
+@@ -210,25 +243,16 @@ end
+ 
+ local function collect_loot()
+ 	local ids = {}
+-	db.actor:iterate_inventory(function(_, item)
++	db.actor:iterate_ruck(function(_, item)
+ 		if item and is_loot(item) then ids[#ids + 1] = item:id() end
+ 	end, db.actor)
+ 	return ids
+ end
+ 
+-local function each_bag_near(pos, fn)
+-	level.iterate_nearest(pos, 3, function(o)
+-		return o and o:section() == BAG_SECTION and fn(o) or false
+-	end)
+-end
+-
+ local function find_bag()
+-	if st.box_id then return level.object_by_id(st.box_id) end
+-	local box
+-	each_bag_near(st.pos, function(o)
+-		if not st.known[o:id()] then box = o return true end
+-	end)
+-	return box
++	local box = st.box_id and level.object_by_id(st.box_id)
++	if box and box:section() == BAG_SECTION and
++		box:position():distance_to_sqr(st.pos) <= BAG_REACH * BAG_REACH then return box end
+ end
+ 
+ local function destination(pos)
+@@ -244,7 +268,7 @@ local function begin_respawn()
+ 	local a, now = db.actor, time_global()
+ 	local pos = vector():set(a:position())
+ 	local dest, msg = destination(pos)
+-	st = { t0 = now, due = now + 1500, pos = pos, dest = dest, msg = msg, known = {}, loot = collect_loot() }
++	st = { t0 = now, due = now + 1500, pos = pos, dest = dest, msg = msg, loot = collect_loot() }
+ 
+ 	if a:is_talking() then a:stop_talk() end
+ 	hide_hud_all()
+@@ -254,13 +278,11 @@ local function begin_respawn()
+ 
+ 	if #st.loot == 0 then return end
+ 	st.wait_bag = true
+-	local lvid, gvid, name = a:level_vertex_id(), a:game_vertex_id(), a:character_name()
+ 	if is_peer() then
+-		each_bag_near(pos, function(o) st.known[o:id()] = true end)
+-		xrr_use_intent.request{ verb = "zcc:bag", obj_id = 0, state = true,
+-			args = string.format("%.2f|%.2f|%.2f|%d|%d|%s", pos.x, pos.y, pos.z, lvid, gvid, name) }
++		st.token = tostring(now)
++		xrr_use_intent.request{ verb = BAG_REQUEST, obj_id = 0, state = true, args = st.token }
+ 	else
+-		st.box_id = make_bag(pos, lvid, gvid, name)
++		st.box_id = make_bag(pos, a:level_vertex_id(), a:game_vertex_id(), a:character_name())
+ 		if not st.box_id then st.wait_bag = false end
+ 	end
+ end
+@@ -269,6 +291,7 @@ local function step_respawn(now)
+ 	if st.wait_bag then
+ 		local box = find_bag()
+ 		if box then
++			printf("[zcc] sending %s loose items to bag %s", tostring(#st.loot), tostring(box:id()))
+ 			for _, id in ipairs(st.loot) do
+ 				local item = level.object_by_id(id)
+ 				local owner = item and item:parent()
+@@ -293,6 +316,7 @@ local function step_respawn(now)
+ 	restore_vitals()
+ 	unlock_controls()
+ 	actor_menu.set_msg(1, tr(msg), 6)
++	printf("[zcc] respawn complete: %s", msg)
+ end
+ 
+ local function actor_on_before_death(who, flags)
+@@ -355,6 +379,7 @@ local function top_up_ammo()
+ end
+ 
+ local function base_service(now)
++	if not CFG.base_repair and CFG.base_ammo_mags <= 0 then return end
+ 	if not at_base() then return end
+ 	local fixed = CFG.base_repair and repair_gear()
+ 	local ammo  = CFG.base_ammo_mags > 0 and now >= next_ammo and top_up_ammo()
+@@ -368,8 +393,30 @@ end
+ -------------------------------------------------------------------------------
+ -- CALLBACKS
+ -------------------------------------------------------------------------------
++-- Use Anomaly's setters, which xrRazom wraps to synchronize host changes.
++-- Preserve easier starting values and leave the combat settings alone.
++local function apply_preset()
++	if not CFG.casual_start or preset_applied or is_peer() or other_death_mode() then return end
++	local d = game_difficulties
++	local function tune(get, set, key, limit, choose)
++		local current = get(key)
++		if type(current) == "number" and choose(current, limit) ~= current then set(key, limit) end
++	end
++	tune(d.get_game_factor, d.set_game_factor, "weight", 50, math.max)
++	tune(d.get_eco_factor, d.set_eco_factor, "repair", 0.65, math.min)
++	tune(d.get_eco_factor, d.set_eco_factor, "weapon_degradation", 0.65, math.min)
++	for _, key in ipairs({"thirst", "sleep"}) do
++		if d.get_game_factor(key) then d.set_game_factor(key, false) end
++	end
++	preset_applied = true
++	printf("[zcc] starting preset applied: weight=%s repair=%s wear=%s rewards=%s",
++		tostring(d.get_game_factor("weight")), tostring(d.get_eco_factor("repair")),
++		tostring(d.get_eco_factor("weapon_degradation")), tostring(d.get_eco_factor("rewards")))
++end
++
+ local function actor_on_update()
+ 	local now = time_global()
++	if next(last_request) then release_ready_bags(now) end
+ 	if st then step_respawn(now) end
+ 	if now < next_slow then return end
+ 	next_slow = now + SLOW_TICK
+@@ -381,29 +428,35 @@ local function actor_on_update()
+ end
+ 
+ local function on_before_save_input(flags, typ, text)
+-	if not CFG.save_at_base or flags.ret == true then return end
++	if flags.ret == true then return end
++	if st then flags.ret = true return end
++	if not CFG.save_at_base then return end
+ 	if not (db.actor and db.actor:alive()) or level.name() == "fake_start" then return end
+-	if not st and at_base() then return end
++	if at_base() then return end
+ 	flags.ret = true
+ 	actor_menu.set_msg(1, tr("st_zcc_no_save"), 4)
+ 	exec_console_cmd("main_menu off")
+ end
+ 
+ local function actor_on_first_update()
++	base_cache = nil
++	if level.name() == "fake_start" then return end
++	apply_preset()
+ 	if entry and entry.level == level.name() then return end
+ 	local p = db.actor:position()
+ 	entry = { level = level.name(), x = p.x, y = p.y, z = p.z }
+ end
+ 
+ local function save_state(m_data)
+-	m_data.zcc = { entry = entry, bags = bags }
++	m_data.zcc = { entry = entry, bags = bags, preset_applied = preset_applied }
+ end
+ 
+ local function load_state(m_data)
+ 	local d = m_data.zcc
+-	if not d then return end
+-	entry = d.entry
+-	bags  = d.bags or {}
++	preset_applied = d and d.preset_applied or false
++	st, entry, bags = nil, d and d.entry, d and d.bags or {}
++	last_request, base_cache, grace_until, surge_guard = {}, nil, 0, false
++	next_slow, next_ammo, next_msg = 0, 0, 0
+ end
+ 
+ function on_game_start()
+@@ -411,7 +464,12 @@ function on_game_start()
+ 	keep_items = utils_data.collect_section(
+ 		ini_file("items\\settings\\backpack_stash.ltx"), "actor_backpack_keep_items", true) or {}
+ 
+-	if has_xrr then xrr_use_intent.register("zcc:bag", on_bag_request) end
++	if has_xrr then
++		-- PeerDb keeps the player's fallback position. Only the host owns the bag table.
++		xrr_peer_mdata.register("zcc", { "entry" })
++		xrr_use_intent.register(BAG_REQUEST, on_bag_request)
++		xrr_script_event.register(BAG_REPLY, on_bag_reply)
++	end
+ 
+ 	if CFG.corpse_ammo > 1 then
+ 		local orig = death_manager.try_spawn_ammo
+@@ -429,5 +487,5 @@ function on_game_start()
+ 	RegisterScriptCallback("actor_on_before_death", actor_on_before_death)
+ 	RegisterScriptCallback("actor_on_before_hit", actor_on_before_hit)
+ 	RegisterScriptCallback("on_before_save_input", on_before_save_input)
+-	printf("[zcc] casual co-op loaded, xrRazom=%s", tostring(has_xrr))
++	printf("[zcc] squad playtest 3 loaded, xrRazom=%s", tostring(has_xrr))
+ end

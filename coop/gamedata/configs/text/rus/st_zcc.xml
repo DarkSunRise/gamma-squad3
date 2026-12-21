@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="windows-1251" ?>
+<string_table>
+	<string id="st_zcc_bag">
+		<text>Рюкзак: %s</text>
+	</string>
+	<string id="st_zcc_respawn_base">
+		<text>Тебя дотащили до базы.</text>
+	</string>
+	<string id="st_zcc_respawn_entry">
+		<text>Ты очнулся у входа на локацию.</text>
+	</string>
+	<string id="st_zcc_respawn_here">
+		<text>Ты очнулся там же, где упал.</text>
+	</string>
+	<string id="st_zcc_no_save">
+		<text>Сохраниться можно только на дружественной базе.</text>
+	</string>
+	<string id="st_zcc_service">
+		<text>База: снаряжение починено.</text>
+	</string>
+	<string id="st_zcc_service_ammo">
+		<text>База: снаряжение в порядке, патроны добраны.</text>
+	</string>
+</string_table>

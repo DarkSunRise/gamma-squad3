@@ -1,0 +1,211 @@
+diff --git a/gamedata/configs/axr_options.ltx b/gamedata/configs/axr_options.ltx
+index 3772705a44cebcd222747ed66de8c842afc747db..9a796098a4b67371c540847cd2499f39ac051b0f 100644
+--- a/gamedata/configs/axr_options.ltx
++++ b/gamedata/configs/axr_options.ltx
+@@ -900,12 +900,12 @@
+         blood_pool/update_freq           = 0.2
+         body_health_system/NEW_LIMB_PENALTIES_FEATURE = true
+         body_health_system/TEXT_BASED_PATCH = false
+-        body_health_system/arm_animation_power = 1
+-        body_health_system/arm_penalty_minimum_hp = 7
++        body_health_system/arm_animation_power = 0.1
++        body_health_system/arm_penalty_minimum_hp = 3
+         body_health_system/head_animation_power = 0.1
+-        body_health_system/head_penalty_minimum_hp = 2
++        body_health_system/head_penalty_minimum_hp = 5
+         body_health_system/leg_animation_power = 0.1
+-        body_health_system/leg_limping_damage_minimum_hp = 2
++        body_health_system/leg_limping_damage_minimum_hp = -1
+         body_health_system/leg_penalty_minimum_hp = 1
+         body_health_system/new_voice_sounds = true
+         bountysquads/base_spawn_chance   = 15
+@@ -2260,7 +2260,7 @@
+         weapon_cover_tilt/yaw_variation  = 10
+         wpo/cleancoef                    = 0.35
+         wpo/debug                        = false
+-        wpo/degradation                  = 1.2
++        wpo/degradation                  = 1
+         wpo/fun                          = 0
+         wpo/jamchance                    = 0.75
+         wpo/minpart                      = 0
+@@ -2277,7 +2277,7 @@
+         xcvbstealth/lightgem             = false
+         yasc/allowNeutralBases           = true
+         yasc/allowSanctuaries            = 2
+-        yasc/enableCampfireSaving        = true
++        yasc/enableCampfireSaving        = false
+         yasc/enableNotifications         = true
+         yasc/isNotMommy                  = true
+  
+diff --git a/gamedata/configs/gameplay/dialogs.xml b/gamedata/configs/gameplay/dialogs.xml
+index a871965b4286e355b114132d179994fdc03f891c..95decf041c82e19bd4d675e29365d0225907ed4f 100644
+--- a/gamedata/configs/gameplay/dialogs.xml
++++ b/gamedata/configs/gameplay/dialogs.xml
+@@ -4164,16 +4164,23 @@
+ 		</phrase_list>
+     </dialog>
+ 
+-	<dialog id="dm_init_mechanic">
+-		<phrase_list>
+-			<phrase id="0"> <!-- actor -->
+-				<text>st_mechanic_dialog_init</text>
+-				<next>1</next>
+-			</phrase>
+-			<phrase id="1"> <!-- npc -->
+-				<text>mechanic_explanation</text>
+-			</phrase>
+-		</phrase_list>
++	<dialog id="dm_init_mechanic">
++		<phrase_list>
++			<phrase id="0"> <!-- actor -->
++				<text>st_mechanic_dialog_init</text>
++				<next>1</next>
++				<next>2</next>
++			</phrase>
++			<phrase id="1"> <!-- npc -->
++				<precondition>dialogs_mlr.check_no_debt</precondition>
++				<script_text>dialogs.st_mechanic_dialog_reply</script_text>
++				<action>dialogs.npc_is_tech</action>
++			</phrase>
++			<phrase id="2"> <!-- npc -->
++				<precondition>dialogs_mlr.check_debt</precondition>
++				<script_text>dialogs_mlr.st_debt_no_trade</script_text>
++			</phrase>
++		</phrase_list>
+     </dialog>
+ 	
+ 	<dialog id="dm_init_medic">
+diff --git a/gamedata/scripts/ui_inventory.script b/gamedata/scripts/ui_inventory.script
+index d7127731f87c33c3efc9eca4d2147090522dd1f9..882c861110dd133728fe1ed04f8072ba2bcd4ea6 100644
+--- a/gamedata/scripts/ui_inventory.script
++++ b/gamedata/scripts/ui_inventory.script
+@@ -3005,6 +3005,14 @@ function UIInventory:RMode_InitElements()
+ 	end
+ end
+ 
++local function squad_repair_condition(obj)
++    local con = obj:condition()
++    for section, hp in pairs(item_parts.get_parts_con(obj,nil,true) or {}) do
++        if type(hp) == "number" and IsItem("part",section) then con = math.min(con, math.max(0,hp)/100) end
++    end
++    return con
++end
++
+ function UIInventory:RMode_InitItem(obj, bag, idx)
+ 	self:Print(nil, "RMode_InitItem | %s", obj and obj:name())
+ 	
+@@ -3046,7 +3054,7 @@ function UIInventory:RMode_InitItem(obj, bag, idx)
+ 	self:RMode_InitItemIcon(obj)
+ 	
+ 	-- Repair button state
+-	self.npc_up_repair:Enable( inventory_upgrades.can_repair_item(sec) and (obj:condition() < 0.99) )
++	self.npc_up_repair:Enable( inventory_upgrades.can_repair_item(sec) and (squad_repair_condition(obj) < 0.99) )
+ 	
+ 	-- Parse mechanic's discount condition
+ 	local can_upgrade = inventory_upgrades.can_upgrade_item()
+@@ -3253,7 +3261,7 @@ function UIInventory:RMode_OnRepair()
+ 	end
+ 	
+ 	local sec = obj:section()
+-	local cond = obj:condition()
++	local cond = squad_repair_condition(obj)
+ 	
+ 	local can_afford = inventory_upgrades.can_afford_repair_item(sec , cond)
+ 	local str = inventory_upgrades.question_repair_item( sec, cond, true )
+@@ -3281,7 +3289,17 @@ function UIInventory:RMode_RepairYes()
+ 		return
+ 	end
+ 	
+-	inventory_upgrades.effect_repair_item( obj:section(), obj:condition())
++	local con = squad_repair_condition(obj)
++    if con >= 0.99 or not inventory_upgrades.can_afford_repair_item(obj:section(), con) then return end
++    inventory_upgrades.effect_repair_item(obj:section(), con)
++    local parts = item_parts.get_parts_con(obj)
++    if parts then
++        for section,hp in pairs(parts) do
++            if type(hp) == "number" and IsItem("part",section) then parts[section] = 100 end
++        end
++        item_parts.set_parts_con(obj:id(), parts)
++        if IsWeapon(obj) then arti_jamming.reset_cgd() end
++    end
+ 	obj:set_condition(0.99999)
+ 	
+ 	self:On_Item_Update()
+diff --git a/gamedata/shaders/r3/models_lfo_light_dot_weapons.s b/gamedata/shaders/r3/models_lfo_light_dot_weapons.s
+index a943b48528d7ecc114c3773681bfea28099d3891..c9c0cc155ca8f2f444ea181e0146c87cc3668d2b 100644
+--- a/gamedata/shaders/r3/models_lfo_light_dot_weapons.s
++++ b/gamedata/shaders/r3/models_lfo_light_dot_weapons.s
+@@ -6,7 +6,7 @@ function normal   (shader, t_base, t_second, t_detail)
+       : aref      	(true,0)
+       : sorting	  	(2,true)
+       --: distort   	(true)
+-	  : afterupscaling (true)
++	  
+ 	shader:dx10texture	("s_base",	t_base)
+ 	shader:dx10texture  ("s_tonemap", "$user$tonemap")
+ end
+diff --git a/gamedata/shaders/r3/models_reflex_reticle.s b/gamedata/shaders/r3/models_reflex_reticle.s
+index adbb6d005ad6ef7a69dbdf5daf351ca22a9b5401..1bd2149a51f0f6a7fc9982bb09e136aeb936b0d3 100644
+--- a/gamedata/shaders/r3/models_reflex_reticle.s
++++ b/gamedata/shaders/r3/models_reflex_reticle.s
+@@ -6,7 +6,7 @@ function normal   (shader, t_base, t_second, t_detail)
+       : aref      (true,0)
+       : sorting      (2,true)
+       --: distort   (true)
+-	  : afterupscaling(true)
++	  
+     shader:dx10texture("s_base", t_base)
+     shader:dx10sampler("smp_rtlinear")
+ end
+diff --git a/gamedata/shaders/r3/models_reflex_reticle_3db.s b/gamedata/shaders/r3/models_reflex_reticle_3db.s
+index ff01a0093389fadee1a260afa0dea27f9e8223bb..6cc8ae70a52cc6673bb4637fa843aec825f1b86f 100644
+--- a/gamedata/shaders/r3/models_reflex_reticle_3db.s
++++ b/gamedata/shaders/r3/models_reflex_reticle_3db.s
+@@ -6,7 +6,7 @@ function normal   (shader, t_base, t_second, t_detail)
+       : aref      (true,0)
+       : sorting      (2,true)
+       --: distort   (true)
+-	  : afterupscaling(true)
++	  
+     shader:dx10texture("s_base", t_base)
+     shader:dx10sampler("smp_rtlinear")
+ end
+diff --git a/gamedata/shaders/r3/models_reflex_reticle_simple.s b/gamedata/shaders/r3/models_reflex_reticle_simple.s
+index 8bb3fa8e2298692ef4d20026ddb814e28ac85226..c353ee811635533f58a3accc1806a9eebf2f5e91 100644
+--- a/gamedata/shaders/r3/models_reflex_reticle_simple.s
++++ b/gamedata/shaders/r3/models_reflex_reticle_simple.s
+@@ -6,7 +6,7 @@ function normal   (shader, t_base, t_second, t_detail)
+       : aref      (true,0)
+       : sorting      (2,true)
+       --: distort   (true)
+-	  : afterupscaling(true)
++	  
+     shader:dx10texture("s_base", t_base)
+     shader:dx10sampler("smp_rtlinear")
+ end
+diff --git a/gamedata/shaders/r3/models_reflex_reticle_simple_3db.s b/gamedata/shaders/r3/models_reflex_reticle_simple_3db.s
+index f8488834cd6860cc4c5c99676c294215a62a2b5e..ff61312d48fad72a6d5c51bfddf5d3cd42be4033 100644
+--- a/gamedata/shaders/r3/models_reflex_reticle_simple_3db.s
++++ b/gamedata/shaders/r3/models_reflex_reticle_simple_3db.s
+@@ -6,7 +6,7 @@ function normal   (shader, t_base, t_second, t_detail)
+       : aref      (true,0)
+       : sorting      (2,true)
+       --: distort   (true)
+-	  : afterupscaling(true)
++	  
+     shader:dx10texture("s_base", t_base)
+     shader:dx10sampler("smp_rtlinear")
+ end
+diff --git a/gamedata/shaders/r3/pda_overlay.s b/gamedata/shaders/r3/pda_overlay.s
+index a75b4ad87d1cb838fba837a39946fcb59bb734c5..29adcc2370cb57d2ed9a133a9a9505f949442b5f 100644
+--- a/gamedata/shaders/r3/pda_overlay.s
++++ b/gamedata/shaders/r3/pda_overlay.s
+@@ -5,7 +5,7 @@ function normal   (shader, t_base, t_second, t_detail)
+ 		: blend			(true,blend.srcalpha,blend.invsrcalpha)
+ 		: aref			(true,0)
+ 		: sorting		(2,true)
+-		: afterupscaling(true)
++		
+ 	shader:dx10texture	("s_base",	t_base)
+ 	shader:dx10texture	("s_pdascreen",	"$user$ui")
+ 	shader:dx10texture	("s_hud_rain",	"fx\\hud_rain")

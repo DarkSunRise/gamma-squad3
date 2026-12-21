@@ -1,0 +1,12 @@
+diff --git a/src/Layers/xrRenderDX10/dx10ResourceManager_Scripting.cpp b/src/Layers/xrRenderDX10/dx10ResourceManager_Scripting.cpp
+index 06a2b2e7dfb39df2cf8c8acd5a79a95421abbe11..2f77f039a3b5b0d53002d94e84500e09cae387a5 100644
+--- a/src/Layers/xrRenderDX10/dx10ResourceManager_Scripting.cpp
++++ b/src/Layers/xrRenderDX10/dx10ResourceManager_Scripting.cpp
+@@ -34,6 +34,7 @@ public:
+ 
+ 	LPCSTR _get_level()
+ 	{
++		if (!g_pGameLevel) return "NULL MAP";
+ 		const shared_str level_name = g_pGameLevel->name();
+ 		return level_name.c_str();
+ 	}
