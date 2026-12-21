@@ -1,0 +1,22 @@
+{
+  "squad_base": "2b978c7112e93847c97156ac895576fb6926e932",
+  "xrRazom": "626d741b8158306c595da129830ec9a41f2f2cfa",
+  "optick": "8abd28dee1a4034c973a3d32cd1777118e72df7e",
+  "xAGNA": "1e224207369ddfd5e156f42855ac506d6612c8a3",
+  "xAGNA_tree": "b437c6343ab8b20e478bead2052f84b91cdd10b38f8db7a133ba8df190aafdb2",
+  "gamma_cli": "b8d08f11aeb4ad6122e0f2583265e3f880438444",
+  "protocol": 162,
+  "versions_sha256": "5a71069bb3a996e98d8d3a505ec7116b014fff49dbac7f614ac19070e51932b4",
+  "profile": "b2c970a20b1913ff09f58fa70ae67c70cfc85f9922fffccc94ed0a1b21dc2120",
+  "sdk164": "55c525b61de0fc820099b84ebd2cbd3890b9378dd3d12909c0f33d74ea05243c",
+  "patch": "029e724c7c4a4671fa3bc03f815df291fed817944a5487bc2dd878198565f75c",
+  "gns": "329d4188dd82135a0016d794fb7dcb4ad3fc3dd380523345cabe81ca95a6f0d8",
+  "archives": {
+    "Atmospherics_2.69_hotfix_1_SSS24.7z": "2f205dacc55eba2904fdcc87c7cc079e87784f6b7fc4dc50747c03845ffee294",
+    "ScreenSpaceShaders_Update_24_Hotfix2.zip": "be5c3547f0c0f3a31eb982961812580deb82379e79adb8d2c053fd4dacf9fa08"
+  },
+  "ai": {
+    "schemes_ai_gamma.script": "9c3a8337720a9781e47e086a7ff49800b1803d228d2e6ec61752674ee208d2ae",
+    "illish/patches/xr_combat.lua": "ec5f8c1e2f33894adaa85707ea2fd9b80108c89b6d7f57326ff299ebb072d39a"
+  }
+}

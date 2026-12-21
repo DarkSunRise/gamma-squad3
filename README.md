@@ -1,5 +1,7 @@
 # GAMMA Squad3
 
+> **Ветка разработчиков · xrRazom develop-mt · протокол 162.** [Сборка из зафиксированных версий и тесты](mt/README.md) · [Ревизии и SHA-256](mt/lock.json). Для этой ветки используйте `mt/Build.ps1` и `mt/Prepare.ps1`. Ниже описана стабильная версия для игроков на [main](https://github.com/DarkSunRise/gamma-squad3/tree/main) с протоколом 153. Её обычный лаунчер не устанавливает MT.
+
 Кооперативная сборка для 2–5 игроков. **GAMMA 0.9.5.1 · Anomaly 1.5.3 · xrRazom 1.5 · Casual Coop Zone Squad3**. Один игрок загружает мир, остальные подключаются к нему. Хост хранит кампанию.
 
 ## [Скачать лаунчер для Windows](https://github.com/DarkSunRise/gamma-squad3/archive/refs/heads/main.zip)

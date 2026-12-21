@@ -1,0 +1,4 @@
+*.lua text eol=lf
+*.py text eol=lf
+*.json text eol=lf
+*.patch -text -whitespace
