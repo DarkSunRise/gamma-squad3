@@ -21,16 +21,18 @@ internal sealed class MainForm : Form
     static readonly Color Lime = Color.FromArgb(183, 230, 134);
     static readonly Color Amber = Color.FromArgb(255, 190, 118);
 
-    readonly TextBox path, gamma, journal;
+    readonly TextBox path, gamma, journal, server, nick;
     readonly Label disk, hint, status;
-    readonly Button primary, update, vpn, browse, browseGamma;
+    readonly Button primary, coop, update, vpn, browse, browseGamma;
     readonly CheckBox local;
-    readonly Panel source, network, bar;
-    readonly Label download, space, infoTitle, infoBody;
+    readonly Panel source, network, online, bar;
+    readonly Label download, space, infoTitle, infoBody, nameHint;
     readonly Timer pulse = new Timer { Interval = 100 };
     readonly Queue<string> messages = new Queue<string>();
     bool installed, upgradeable, busy, installing;
     int step, completed, total;
+    string shownRoot;
+    readonly string invitation = Backend.Invitation();
 
     public MainForm(string root)
     {
@@ -50,7 +52,7 @@ internal sealed class MainForm : Form
         Panel mark = Box(this, 24, 19, 50, 50, Ink);
         mark.Paint += DrawSignal;
         Caption(this, 86, 11, 360, 40, "SQUAD 3", 21, White, true);
-        Caption(this, 88, 47, 405, 22, "GAMMA MT    /    2–5 игроков    /    v" + Backend.Version, 9.5f, Muted, false);
+        Caption(this, 88, 47, 405, 22, "GAMMA MT    /    онлайн и кооп    /    v" + Backend.Version, 9.5f, Muted, false);
         vpn = Command(this, 522, 25, 154, 38, "Radmin VPN  ↗", false);
 
         Panel card = Box(this, 24, 86, 652, 276, Card);
@@ -76,7 +78,21 @@ internal sealed class MainForm : Form
         infoTitle = Caption(network, 18, 3, 616, 25, "", 11, Lime, true);
         infoBody = Caption(network, 18, 31, 616, 61, "", 10, Muted, false);
         primary = Command(card, 20, 210, 300, 46, "Установить", true);
+        coop = Command(card, 332, 210, 144, 46, "Обычный кооп", false);
         update = Command(card, 332, 210, 300, 46, "Проверить обновления", false);
+        ToolTip tip = new ToolTip();
+        tip.SetToolTip(coop, "Мир загружает один из вас, до пяти игроков.\r\nВойдите в одну сеть, выберите «Подключиться к сессии» и введите IP хоста. Порт 27015.");
+        tip.SetToolTip(vpn, "Нужен только для обычного коопа");
+
+        online = Box(card, 0, 110, 652, 99, Card);
+        Caption(online, 18, 0, 200, 22, "Имя в Зоне", 9.25f, Muted, false);
+        Caption(online, 250, 0, 380, 22, "Адрес сервера", 9.25f, Muted, false);
+        nick = PathBox(online, 24, 20, 216);
+        server = PathBox(online, 24, 252, 380);
+        nick.MaxLength = 20;
+        nick.AccessibleName = "Имя в Зоне";
+        server.AccessibleName = "Адрес сервера";
+        nameHint = Caption(online, 18, 66, 616, 24, "", 9.25f, Muted, false);
 
         bar = Box(this, 24, 362, 652, 4, Slate);
         bar.Paint += delegate(object sender, PaintEventArgs e) {
@@ -103,7 +119,8 @@ internal sealed class MainForm : Form
         local.CheckedChanged += delegate { RefreshSource(); if (local.Checked) gamma.Focus(); };
         browse.Click += delegate { Choose(path, "Выберите папку Squad3 MT"); };
         browseGamma.Click += delegate { Choose(gamma, "Выберите папку GAMMA с Anomaly и MO2"); };
-        primary.Click += delegate { StartGameOrInstall(); };
+        primary.Click += delegate { if (installed) StartOnline(); else StartGameOrInstall(); };
+        coop.Click += delegate { StartGameOrInstall(); };
         update.Click += delegate { CheckUpdate(); };
         vpn.Click += delegate {
             Run("Открываем Radmin VPN…", "Запущен Radmin VPN или открыта страница загрузки",
@@ -147,11 +164,11 @@ internal sealed class MainForm : Form
         return label;
     }
 
-    static TextBox PathBox(Control parent, int y)
+    static TextBox PathBox(Control parent, int y, int x = 20, int w = 496)
     {
-        Panel frame = Box(parent, 20, y, 496, 36, Field);
+        Panel frame = Box(parent, x, y, w, 36, Field);
         TextBox box = new TextBox { BackColor = Field, ForeColor = White, BorderStyle = BorderStyle.None };
-        Place(frame, box, 10, 8, 476, 24);
+        Place(frame, box, 10, 8, w - 20, 24);
         frame.Click += delegate { box.Focus(); };
         return box;
     }
@@ -225,16 +242,53 @@ internal sealed class MainForm : Form
         hint.Text = (installed || upgradeable) ? "Для совместной игры нужны одинаковые версии сборки."
                                                : @"Короткий путь без пробелов и кириллицы, например D:\S3MT.";
         hint.ForeColor = valid ? Muted : Amber;
-        network.Visible = installed || upgradeable;
+        network.Visible = upgradeable;
+        online.Visible = coop.Visible = installed;
+        update.SetBounds(coop.Left + (installed ? coop.Width + (coop.Left - primary.Right) : 0), coop.Top,
+                         installed ? coop.Width : primary.Width, coop.Height);
+        update.Text = installed ? "Обновления" : "Проверить обновления";
+        if (installed) ShowOnline(root);
         source.Visible = !installed && !upgradeable;
-        infoTitle.Text = upgradeable ? "Доступно обновление игры" : "Игра с друзьями";
-        infoBody.Text = upgradeable
-            ? "В этой папке найдена предыдущая версия. Закройте игру и нажмите\r\n«Обновить», чтобы установить версию " + Backend.Version + "."
-            : "Войдите в одну сеть Radmin VPN. Когда хост загрузит мир, выберите\r\n«Подключиться к сессии» и введите его IP. Порт по умолчанию — 27015.";
-        primary.Text = installed ? "Играть" : upgradeable ? "Обновить" : "Установить";
+        infoTitle.Text = "Доступно обновление игры";
+        infoBody.Text = "В этой папке найдена предыдущая версия. Закройте игру и нажмите\r\n«Обновить», чтобы установить версию " + Backend.Version + ".";
+        primary.Text = installed ? "Играть онлайн" : upgradeable ? "Обновить" : "Установить";
         primary.Enabled = !busy && valid;
-        update.Enabled = !busy && valid;
+        update.Enabled = coop.Enabled = !busy && valid;
         RefreshSource();
+    }
+
+    void ShowOnline(string root)
+    {
+        bool character = Backend.HasCharacter(root);
+        if (shownRoot != root) {
+            shownRoot = root;
+            string[] saved = Backend.OnlineSettings(root);
+            server.Text = invitation.Length > 0 ? invitation : saved[0];
+            nick.Text = saved[1];
+        }
+        nick.ReadOnly = busy || character;
+        server.ReadOnly = busy;
+        nameHint.Text = character ? "Персонаж хранится на сервере под этим именем."
+                                  : "Латинские буквы, цифры и _. После первого входа имя уже не поменять.";
+    }
+
+    void StartOnline()
+    {
+        string root = ValueOf(path), name = nick.Text.Trim(), address = Backend.Address(server.Text);
+        if (!Backend.ValidName(name)) {
+            Notice("Придумайте имя: до 20 латинских букв, цифр или _, но не Player.", Amber);
+            nick.Focus();
+            return;
+        }
+        if (address.Length == 0) {
+            Notice("Вставьте адрес сервера, который вам прислали.", Amber);
+            server.Focus();
+            return;
+        }
+        nick.Text = name;
+        server.Text = address;
+        Run("Заходим в онлайн-мир…", "Игра запущена и подключится сама",
+            delegate { Backend.PlayOnline(root, address, name, Log); return false; }, true);
     }
 
     void Notice(string text, Color color)
@@ -282,8 +336,8 @@ internal sealed class MainForm : Form
         busy = true;
         completed = total = 0;
         installing = installation;
-        path.ReadOnly = gamma.ReadOnly = true;
-        primary.Enabled = update.Enabled = browse.Enabled = browseGamma.Enabled = vpn.Enabled = local.Enabled = false;
+        path.ReadOnly = gamma.ReadOnly = nick.ReadOnly = server.ReadOnly = true;
+        primary.Enabled = coop.Enabled = update.Enabled = browse.Enabled = browseGamma.Enabled = vpn.Enabled = local.Enabled = false;
         Notice(start, White);
         Log(start);
         FlushLog();
@@ -298,7 +352,7 @@ internal sealed class MainForm : Form
         } catch (Exception ex) {
             if (IsDisposed) return;
             Notice(checking ? (installed ? "Обновления недоступны. Можно играть без проверки." : "Не удалось проверить обновления.")
-                            : "Не удалось выполнить действие. Подробности в журнале.", Amber);
+                            : ex.Message.Length <= 80 ? ex.Message.Trim() : "Не удалось выполнить действие. Подробности в журнале.", Amber);
             Log(ex.Message);
         } finally {
             busy = installing = false;
@@ -337,7 +391,7 @@ internal sealed class MainForm : Form
             return;
         }
         Run(automatic || upgradeable ? "Обновляем игру. Окно можно свернуть." : "Устанавливаем GAMMA MT. Окно можно свернуть.",
-            "Готово. Для следующего запуска откройте Squad3.exe в папке игры.",
+            "Готово. Введите имя и нажмите «Играть онлайн».",
             delegate { Backend.Install(root, basePath, Log); return false; }, true);
     }
 }

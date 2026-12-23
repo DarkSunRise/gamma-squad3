@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Squad3 · S.T.A.L.K.E.R. GAMMA вместе</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101718;color:#f1f5ed;font:17px/1.55 "Segoe UI",system-ui,sans-serif}
+main{max-width:680px;margin:0 auto;padding:56px 24px}
+h1{font-size:44px;line-height:1.1;margin:0 0 8px}
+p{margin:0 0 16px}
+.muted{color:#b0c3bc}
+.get{display:inline-block;margin:20px 0 12px;padding:18px 34px;background:#b7e686;color:#101718;font-size:21px;font-weight:700;text-decoration:none}
+.get:hover,.get:focus-visible{background:#cdf5a4}
+#server{margin:20px 0;padding:16px 20px;background:#1f2b2b}
+#server b{color:#b7e686;overflow-wrap:anywhere}
+ol{padding-left:22px;margin:28px 0}
+li{margin-bottom:12px}
+a{color:#b7e686}
+</style>
+</head>
+<body>
+<main>
+<h1>Squad3</h1>
+<p class="muted">Онлайн-мир S.T.A.L.K.E.R. GAMMA. Лаунчер сам скачает игру, поставит моды, обновит их и подключит к серверу.</p>
+
+<div id="server" hidden>Вас пригласили на сервер <b id="address"></b>. Кнопка скопирует приглашение, и лаунчер подставит адрес сам.</div>
+
+<!-- The launcher updates itself, so this link only has to name a published release. -->
+<a class="get" id="get" href="https://github.com/DarkSunRise/gamma-squad3/releases/download/v2.0.0-beta.3/Squad3.exe">Скачать лаунчер</a>
+<p class="muted" id="note">Windows 10 или 11 x64, видеокарта с DX11, процессор с AVX.</p>
+
+<ol>
+<li>Запустите <b>Squad3.exe</b>. У файла нет цифровой подписи, поэтому Windows может его остановить. Тогда нажмите «Подробнее», затем «Выполнить в любом случае».</li>
+<li>Выберите папку, например <b>D:\S3MT</b>, и нажмите «Установить». С нуля нужно 170 ГиБ и несколько часов. Если GAMMA 0.9.5.1 уже стоит, отметьте это, и хватит 8 ГиБ на том же диске.</li>
+<li>Введите имя и нажмите «Играть онлайн». Первый запуск идёт дольше: компилируются шейдеры.</li>
+</ol>
+<p>Позвать друга в отряд: Enter, затем <b>/squad invite ИМЯ</b>. Друг отвечает <b>/squad join</b>.</p>
+<p class="muted">Неофициальная бесплатная сборка. <a href="https://github.com/DarkSunRise/gamma-squad3">Исходники и подробности</a></p>
+</main>
+<script>
+// The address stays in the part of the link after #, which browsers never send to a server.
+const address = decodeURIComponent(location.hash.slice(1));
+if (/^[A-Za-z0-9.-]{1,253}(:\d{1,5})?$/.test(address)) {
+  document.getElementById('address').textContent = address;
+  document.getElementById('server').hidden = false;
+  document.getElementById('get').addEventListener('click', () => {
+    navigator.clipboard.writeText('squad3:' + address).then(
+      () => { document.getElementById('note').textContent = 'Приглашение скопировано. Запустите Squad3.exe, пока не скопировали что-то другое, или впишите адрес вручную.'; },
+      () => { document.getElementById('note').textContent = 'Не удалось скопировать приглашение. Впишите в лаунчер адрес ' + address; });
+  });
+}
+</script>
+</body>
+</html>

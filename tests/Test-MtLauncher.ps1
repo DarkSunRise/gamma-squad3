@@ -48,4 +48,24 @@ try {
         if ($item.FullName -match '\.\.|:|^/|\\|\.(pdb|exe|dll|scop|xrr_peers|zip|log)$') {throw $item.FullName}
     }
 } finally {$zip.Dispose(); $stream.Dispose()}
-"PASS $version release channel, ordering, hash rejection, embedded files"
+$stream=$asm.GetManifestResourceStream('online.zip')
+$zip=[IO.Compression.ZipArchive]::new($stream,[IO.Compression.ZipArchiveMode]::Read)
+try {
+    foreach ($required in 'Install.ps1','files/Play.ps1','files/bin/AnomalyDX11AVX.exe','files/gamedata/scripts/modxml_s3_online.script') {
+        if (!$zip.GetEntry("Squad3-Online/$required")) {throw "Missing $required"}
+    }
+    # The address of a server is sent to its players, never published.
+    if ($zip.GetEntry('Squad3-Online/server.txt')) {throw 'The package names a server'}
+    foreach ($item in $zip.Entries) {
+        if ($item.FullName -match '\.\.|:|^/|\\|\.(pdb|dll|scop|xrr_peers|zip|log|key|bin)$') {throw $item.FullName}
+    }
+} finally {$zip.Dispose(); $stream.Dispose()}
+$address=$type.GetMethod('Address',$flags)
+$name=$type.GetMethod('ValidName',$flags)
+foreach ($case in @('1.2.3.4','1.2.3.4'),@(' zone.example.org:28780 ','zone.example.org:28780'),@('squad3:1.2.3.4','1.2.3.4'),
+                   @('https://example.github.io/page/#zone.example.org','zone.example.org'),@('1.2.3.4 -s3','') ,@("a';b",''),@('','')) {
+    if ($address.Invoke($null,@($case[0].PSObject.BaseObject)) -cne $case[1]) {throw "Address $($case[0])"}
+}
+foreach ($good in 'Sidor','a_1') {if (!$name.Invoke($null,@($good.PSObject.BaseObject))) {throw "Refused $good"}}
+foreach ($bad in 'Player','two words',"a'b",'','abcdefghijklmnopqrstu') {if ($name.Invoke($null,@($bad.PSObject.BaseObject))) {throw "Accepted $bad"}}
+"PASS $version release channel, ordering, hash rejection, embedded files, online address and name"

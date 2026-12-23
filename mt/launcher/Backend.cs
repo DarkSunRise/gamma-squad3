@@ -13,8 +13,8 @@ using System.Web.Script.Serialization;
 
 [assembly: AssemblyTitle("Squad3")]
 [assembly: AssemblyProduct("GAMMA Squad3 MT")]
-[assembly: AssemblyVersion("2.0.0.2")]
-[assembly: AssemblyInformationalVersion("2.0.0-beta.2")]
+[assembly: AssemblyVersion("2.0.0.3")]
+[assembly: AssemblyInformationalVersion("2.0.0-beta.3")]
 
 internal static class Backend
 {
@@ -23,6 +23,10 @@ internal static class Backend
     const string Game = @"build\mt\Game";
     const string GameExe = Game + @"\bin\AnomalyDX11AVX.exe";
     const string Marker = @"build\mt\launcher.version";
+    const string Online = @"build\mt\Squad3-Online";
+    const string OnlineExe = Online + @"\bin\AnomalyDX11AVX.exe";
+    // The server's address and the player's name, one per line.
+    const string Settings = @".s3\online.txt";
     const string Releases = "https://api.github.com/repos/DarkSunRise/gamma-squad3/releases?per_page=50";
     const string Assets = "https://github.com/DarkSunRise/gamma-squad3/releases/download/";
     static readonly StringComparison IgnoreCase = StringComparison.OrdinalIgnoreCase;
@@ -84,17 +88,127 @@ internal static class Backend
         else File.Move(tmp, dst);
     }
 
-    static void EnsureStopped(string root)
+    static void EnsureStopped(string root, string exe = GameExe)
     {
         foreach (Process proc in Process.GetProcessesByName("AnomalyDX11AVX"))
             using (proc) {
                 try {
-                    if (proc.MainModule.FileName.Equals(Path.Combine(root, GameExe), IgnoreCase))
-                        throw new IOException("Закройте игру перед обновлением.");
+                    if (proc.MainModule.FileName.Equals(Path.Combine(root, exe), IgnoreCase))
+                        throw new IOException("Игра уже запущена. Сначала закройте её.");
                 } catch (System.ComponentModel.Win32Exception) {
-                    throw new IOException("Закройте Anomaly перед обновлением.");
+                    throw new IOException("Сначала закройте Anomaly.");
                 }
             }
+    }
+
+    static string Unpack(string control, string resource)
+    {
+        string payload = Path.Combine(control, Guid.NewGuid().ToString("N").Substring(0,12));
+        Directory.CreateDirectory(payload);
+        using (var data = Assembly.GetExecutingAssembly().GetManifestResourceStream(resource))
+        using (var zip = new ZipArchive(data, ZipArchiveMode.Read))
+            zip.ExtractToDirectory(payload);
+        return payload;
+    }
+
+    static void PowerShell(string control, string folder, string arguments, Action<string> log)
+    {
+        string command = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe");
+        var psi = new ProcessStartInfo(command);
+        psi.WorkingDirectory = folder;
+        psi.UseShellExecute = false;
+        psi.CreateNoWindow = true;
+        psi.StandardOutputEncoding = psi.StandardErrorEncoding = Encoding.UTF8;
+        psi.RedirectStandardOutput = psi.RedirectStandardError = true;
+        psi.EnvironmentVariables.Remove("PSModulePath");
+        // Do not depend on global Python, 7-Zip, Git or PATH aliases.
+        psi.EnvironmentVariables["PATH"] = Environment.SystemDirectory + ";" +
+            Environment.GetFolderPath(Environment.SpecialFolder.Windows) + ";" + Path.GetDirectoryName(command);
+        psi.Arguments = "-NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass " + arguments;
+        using (var writer = new StreamWriter(Path.Combine(control, "setup.log"), true, Encoding.UTF8))
+        using (var child = new Process { StartInfo = psi }) {
+            writer.AutoFlush = true;
+            string failure = "";
+            DataReceivedEventHandler line = delegate(object sender, DataReceivedEventArgs e) {
+                if (String.IsNullOrWhiteSpace(e.Data)) return;
+                lock (writer) {
+                    writer.WriteLine(e.Data);
+                    if (e.Data.Contains("Установка остановлена") || e.Data.Contains("Игра не запущена")) failure = e.Data;
+                    log(e.Data);
+                }
+            };
+            child.OutputDataReceived += line;
+            child.ErrorDataReceived += line;
+            child.Start();
+            child.BeginOutputReadLine();
+            child.BeginErrorReadLine();
+            child.WaitForExit();
+            if (child.ExitCode != 0)
+                throw new IOException(failure + " Журнал " + Path.Combine(control, "setup.log"));
+        }
+    }
+
+    // Accepts an address, the invitation that the download page puts on the clipboard, or a link to that page.
+    internal static string Address(string text)
+    {
+        Match m = Regex.Match((text ?? "").Trim(), @"\A(?:squad3:|https://\S+#)?([A-Za-z0-9.-]{1,253}(?::[0-9]{1,5})?)\z", RegexOptions.IgnoreCase);
+        return m.Success ? m.Groups[1].Value : "";
+    }
+
+    internal static string Invitation()
+    {
+        try {
+            string text = Clipboard.GetText().Trim();
+            return text.StartsWith("squad3:", IgnoreCase) ? Address(text) : "";
+        } catch (System.Runtime.InteropServices.ExternalException) { return ""; }
+    }
+
+    // The same rule as in the installer: the server knows a character by this name.
+    internal static bool ValidName(string name)
+    {
+        return Regex.IsMatch(name ?? "", @"\A(?!player\z)[A-Za-z0-9_]{1,20}\z", RegexOptions.IgnoreCase);
+    }
+
+    internal static string[] OnlineSettings(string root)
+    {
+        string file = Path.Combine(root, Settings);
+        string[] lines = File.Exists(file) ? File.ReadAllLines(file) : new string[0];
+        return lines.Length == 2 ? lines : new[] { "", "" };
+    }
+
+    internal static bool HasCharacter(string root)
+    {
+        return File.Exists(Path.Combine(root, Online, @"appdata\s3_account.key"));
+    }
+
+    // Puts the online copy in place when it is missing or older than this launcher, then enters the world.
+    internal static void PlayOnline(string root, string address, string name, Action<string> log)
+    {
+        if (!Installed(root)) throw new IOException("Сначала завершите установку.");
+        if (Address(address) != address || address.Length == 0) throw new IOException("Введите адрес сервера.");
+        if (!ValidName(name)) throw new IOException("Имя: до 20 латинских букв, цифр или _.");
+        EnsureStopped(root, OnlineExe);
+        try { Dns.GetHostAddresses(address.Split(':')[0]); }
+        catch (System.Net.Sockets.SocketException) { throw new IOException("Сервер не найден. Проверьте адрес и интернет."); }
+        string control = Path.Combine(root, ".s3"), online = Path.Combine(root, Online), marker = Path.Combine(online, "launcher.version");
+        Directory.CreateDirectory(control);
+        using (File.Open(Path.Combine(control, "install.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None)) {
+            bool ready = File.Exists(marker) && File.ReadAllText(marker) == Version && OnlineSettings(root)[1] == name;
+            if (!ready) {
+                log("Готовим онлайн-мир. В первый раз это займёт минуту или две.");
+                string payload = Unpack(control, "online.zip");
+                try {
+                    PowerShell(control, payload, "-Command \"[Console]::OutputEncoding=[Text.UTF8Encoding]::new($false); try { & '" +
+                        payload + @"\Squad3-Online\Install.ps1' -Game '" + Path.Combine(root, Game) + "' -Name '" + name +
+                        "' } catch { 'Установка остановлена. ' + $_.Exception.Message; exit 1 }\"", log);
+                } finally { Directory.Delete(payload, true); }
+                File.WriteAllText(marker, Version);
+            }
+            File.WriteAllLines(Path.Combine(root, Settings), new[] { address, name });
+            File.WriteAllText(Path.Combine(online, "server.txt"), address);
+            PowerShell(control, online, "-Command \"[Console]::OutputEncoding=[Text.UTF8Encoding]::new($false); try { & '" + online +
+                "\\Play.ps1' } catch { 'Игра не запущена. ' + $_.Exception.Message; exit 1 }\"", log);
+        }
     }
 
     internal static void Install(string root, string gamma, Action<string> log)
@@ -110,48 +224,13 @@ internal static class Backend
         string control = Path.Combine(root, ".s3");
         Directory.CreateDirectory(control);
         using (File.Open(Path.Combine(control, "install.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None)) {
-            string payload = Path.Combine(control, Guid.NewGuid().ToString("N").Substring(0,12));
-            Directory.CreateDirectory(payload);
-            using (var data = Assembly.GetExecutingAssembly().GetManifestResourceStream("player.zip"))
-            using (var zip = new ZipArchive(data, ZipArchiveMode.Read))
-                zip.ExtractToDirectory(payload);
-
-            string command = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe");
-            var psi = new ProcessStartInfo(command);
-            psi.WorkingDirectory = payload;
-            psi.UseShellExecute = false;
-            psi.CreateNoWindow = true;
-            psi.StandardOutputEncoding = psi.StandardErrorEncoding = Encoding.UTF8;
-            psi.RedirectStandardOutput = psi.RedirectStandardError = true;
-            psi.EnvironmentVariables.Remove("PSModulePath");
-            // Do not depend on global Python, 7-Zip, Git or PATH aliases.
-            psi.EnvironmentVariables["PATH"] = Environment.SystemDirectory + ";" +
-                Environment.GetFolderPath(Environment.SpecialFolder.Windows) + ";" + Path.GetDirectoryName(command);
-            psi.Arguments = "-NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File mt\\Install-MT.ps1 -NoLaunch -Destination " + root;
+            string payload = Unpack(control, "player.zip");
+            string arguments = "-File mt\\Install-MT.ps1 -NoLaunch -Destination " + root;
             if (!String.IsNullOrEmpty(gamma))
-                psi.Arguments += " -GammaRoot \"" + Path.GetFullPath(gamma).TrimEnd('\\') + "\"";
-            else psi.Arguments += " -InstallBase";
-            using (var writer = new StreamWriter(Path.Combine(control, "setup.log"), true, Encoding.UTF8))
-            using (var child = new Process { StartInfo = psi }) {
-                writer.AutoFlush = true;
-                string failure = "";
-                DataReceivedEventHandler line = delegate(object sender, DataReceivedEventArgs e) {
-                    if (String.IsNullOrWhiteSpace(e.Data)) return;
-                    lock (writer) {
-                        writer.WriteLine(e.Data);
-                        if (e.Data.Contains("Установка остановлена")) failure = e.Data;
-                        log(e.Data);
-                    }
-                };
-                child.OutputDataReceived += line;
-                child.ErrorDataReceived += line;
-                child.Start();
-                child.BeginOutputReadLine();
-                child.BeginErrorReadLine();
-                child.WaitForExit();
-                if (child.ExitCode != 0 || !Present(root))
-                    throw new IOException(failure + " Журнал " + Path.Combine(control, "setup.log"));
-            }
+                arguments += " -GammaRoot \"" + Path.GetFullPath(gamma).TrimEnd('\\') + "\"";
+            else arguments += " -InstallBase";
+            PowerShell(control, payload, arguments, log);
+            if (!Present(root)) throw new IOException("Установка не завершена. Журнал " + Path.Combine(control, "setup.log"));
             Put(Self, launcher);
             Put(Path.Combine(payload, "PLAY-MT.txt"), Path.Combine(root, "PLAY-MT.txt"));
             File.WriteAllText(Path.Combine(payload, "version"), Version);
