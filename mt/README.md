@@ -4,7 +4,7 @@ Development happens on `main` for Windows x64, Anomaly 1.5.3 and GAMMA 0.9.5.1. 
 
 ## Player launcher
 
-Players need [Squad3.exe](https://github.com/DarkSunRise/gamma-squad3/releases/download/v2.0.0-beta.3/Squad3.exe). See [setup instructions](PLAY-MT.txt). For the tested sources, check out `v2.0.0-beta.3`. The launcher uses Windows PowerShell 5.1, the Windows .NET Framework and curl. [Dependencies.ps1](Dependencies.ps1) keeps Python and 7zr private to the installation. Microsoft runtime installers require valid publisher signatures and can prompt for UAC.
+Players need [Squad3.exe](https://github.com/DarkSunRise/gamma-squad3/releases/download/v2.0.0-beta.4/Squad3.exe). See [setup instructions](PLAY-MT.txt). For the tested sources, check out `v2.0.0-beta.4`. The launcher uses Windows PowerShell 5.1, the Windows .NET Framework and curl. [Dependencies.ps1](Dependencies.ps1) keeps Python and 7zr private to the installation. Microsoft runtime installers require valid publisher signatures and can prompt for UAC.
 
 Maintainers can package a tested DX11-AVX stage from the repository root on Windows. Use the original [Slim](https://github.com/Riabkov/xray-monolith-xrRazom/releases/download/v1.5/xrRazom-1.5-Slim.zip) and [pinned source ZIP](https://codeload.github.com/Riabkov/xray-monolith-xrRazom/zip/626d741b8158306c595da129830ec9a41f2f2cfa).
 
