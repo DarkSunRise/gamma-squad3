@@ -1,6 +1,6 @@
 # GAMMA Squad3
 
-**MT для игроков · протокол 162** · [Скачать Squad3.exe](https://github.com/DarkSunRise/gamma-squad3/releases/download/v2.0.0-beta.4/Squad3.exe) · [Установка и подключение](mt/PLAY-MT.txt) · [Что проверено](mt/RELEASE-CHECKLIST.md).
+**MT для игроков · протокол 162** · [Скачать Squad3.exe](https://github.com/DarkSunRise/gamma-squad3/releases/download/v2.0.0-beta.5/Squad3.exe) · [Установка и подключение](mt/PLAY-MT.txt) · [Что проверено](mt/RELEASE-CHECKLIST.md).
 
 Для игры с друзьями скачайте один **Squad3.exe**, выберите новую папку, например `D:\S3MT`, и нажмите **Установить**. Нужны Windows 10/11 x64, AVX, DX11 и 170 ГиБ свободного места для установки с нуля. Лаунчер сам загрузит игру и зависимости. Windows может попросить подтверждение для библиотек Microsoft. Можно использовать готовую GAMMA 0.9.5.1 с кэшем модов.
 

@@ -7,6 +7,13 @@ function Install-MtBase([string]$Root) {
     foreach ($name in 'modlist.txt','modpack_maker_list.txt') {
         Assert-Digest "$Source\lists\$name" $Lock.lists.$name
     }
+    # The downloader wants its downloads linked to the cache. It would make a symbolic link, for which Windows asks for an
+    # administrator, and it gives up when nobody answers. It accepts a junction, and anybody may create one.
+    $downloads="$Root\MO2\downloads"
+    if (!(Test-Path -LiteralPath $downloads)) {
+        foreach ($folder in "$Root\MO2","$private\cache") { [void][IO.Directory]::CreateDirectory($folder) }
+        [void](New-Item -ItemType Junction -Path $downloads -Value "$private\cache")
+    }
     $options=@('full-install','--use-anomaly-mirror','--use-git-repo-mirror',
         '--mod-pack-maker-path',"$Source\lists\modpack_maker_list.txt",
         '--mod-list-path',"$Source\lists\modlist.txt")
