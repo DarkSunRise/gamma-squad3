@@ -13,8 +13,8 @@ using System.Web.Script.Serialization;
 
 [assembly: AssemblyTitle("Squad3")]
 [assembly: AssemblyProduct("GAMMA Squad3 MT")]
-[assembly: AssemblyVersion("2.0.0.7")]
-[assembly: AssemblyInformationalVersion("2.0.0-beta.7")]
+[assembly: AssemblyVersion("2.0.0.8")]
+[assembly: AssemblyInformationalVersion("2.0.0-beta.8")]
 
 internal static class Backend
 {
