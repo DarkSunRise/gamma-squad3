@@ -1,7 +1,7 @@
-GAMMA Squad3 MT 2.0.0-beta.8 • протокол 162 • Windows 10/11 x64 • DX11 AVX
+GAMMA Squad3 MT 2.0.0-beta.9 • протокол 162 • Windows 10/11 x64 • DX11 AVX
 
 1. Скачайте Squad3.exe со страницы релиза и запустите его.
-   https://github.com/DarkSunRise/gamma-squad3/releases/tag/v2.0.0-beta.8
+   https://github.com/DarkSunRise/gamma-squad3/releases/tag/v2.0.0-beta.9
 2. Выберите пустую папку с коротким путём без пробелов, например D:\S3MT.
    Для новой установки нужен диск NTFS и 170 ГиБ. Нажмите «Установить».
    Если уже установлена GAMMA 0.9.5.1 с кэшем модов, закройте MO2 и игру.
@@ -39,4 +39,4 @@ xrRazom. Подключитесь к одной локальной сети ил
 Игра в build\mt\Game. Хосту стоит копировать appdata\savedgames целиком
 вместе с файлами .xrr_peers. Не редактируйте общие ресурсы GAMMA.
 Сборка для некоммерческого тестирования. Лицензия движка в bin\licenses.
-https://github.com/DarkSunRise/gamma-squad3/tree/v2.0.0-beta.8/mt
+https://github.com/DarkSunRise/gamma-squad3/tree/v2.0.0-beta.9/mt
